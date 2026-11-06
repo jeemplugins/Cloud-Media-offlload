@@ -1,5 +1,30 @@
 /* Cloud Media Offload - admin screen styles */
 
+/* Shared values, matching the WordPress admin palette. */
+.cmo-wrap,
+.cmo-badge {
+	--cmo-accent: #2271b1;
+	--cmo-accent-soft: #f0f6fc;
+	--cmo-text: #1d2327;
+	--cmo-text-muted: #646970;
+	--cmo-text-body: #3c434a;
+	--cmo-border: #dcdcde;
+	--cmo-border-soft: #f0f0f1;
+	--cmo-surface: #fff;
+	--cmo-surface-muted: #f6f7f7;
+	--cmo-success: #00762c;
+	--cmo-success-dot: #00a32a;
+	--cmo-success-soft: #edfaef;
+	--cmo-warning: #8a5300;
+	--cmo-warning-dot: #dba617;
+	--cmo-warning-soft: #fcf9e8;
+	--cmo-error: #d63638;
+	--cmo-error-soft: #fcf0f1;
+	--cmo-off: #c3c4c7;
+	--cmo-radius: 8px;
+	--cmo-radius-sm: 6px;
+}
+
 .cmo-wrap {
 	max-width: 900px;
 	margin-top: 20px;
@@ -16,9 +41,36 @@
 	font-size: 36px;
 	width: 36px;
 	height: 36px;
-	color: #2271b1;
+	color: var(--cmo-accent);
 	flex-shrink: 0;
 	margin-top: 4px;
+}
+
+.cmo-header-text {
+	flex: 1;
+}
+
+.cmo-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	flex-shrink: 0;
+	margin-top: 6px;
+	padding: 4px 10px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.cmo-pill .dashicons {
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+}
+
+.cmo-pill-secure {
+	background: var(--cmo-success-soft);
+	color: var(--cmo-success);
 }
 
 .cmo-header h1 {
@@ -28,7 +80,7 @@
 
 .cmo-tagline {
 	margin: 0;
-	color: #646970;
+	color: var(--cmo-text-muted);
 	font-size: 14px;
 	max-width: 640px;
 }
@@ -51,37 +103,37 @@
 	flex-direction: column;
 	align-items: flex-start;
 	gap: 6px;
-	background: #fff;
-	border: 1px solid #dcdcde;
-	border-radius: 8px;
+	background: var(--cmo-surface);
+	border: 1px solid var(--cmo-border);
+	border-radius: var(--cmo-radius);
 	padding: 14px 16px;
 	text-decoration: none;
-	color: #1d2327;
+	color: var(--cmo-text);
 	transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .cmo-overview-card:hover,
 .cmo-overview-card:focus {
-	border-color: #2271b1;
+	border-color: var(--cmo-accent);
 	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-	color: #1d2327;
+	color: var(--cmo-text);
 }
 
 .cmo-overview-card.is-active {
-	border-color: #2271b1;
-	box-shadow: 0 0 0 1px #2271b1;
+	border-color: var(--cmo-accent);
+	box-shadow: 0 0 0 1px var(--cmo-accent);
 }
 
 .cmo-overview-card .dashicons {
 	font-size: 22px;
 	width: 22px;
 	height: 22px;
-	color: #646970;
+	color: var(--cmo-text-muted);
 }
 
 .cmo-overview-card.is-connected .dashicons,
 .cmo-overview-card.is-active .dashicons {
-	color: #2271b1;
+	color: var(--cmo-accent);
 }
 
 .cmo-overview-name {
@@ -94,27 +146,40 @@
 	align-items: center;
 	gap: 6px;
 	font-size: 12px;
-	color: #646970;
+	color: var(--cmo-text-muted);
 }
 
 .cmo-dot {
 	width: 8px;
 	height: 8px;
 	border-radius: 50%;
-	background: #c3c4c7;
+	background: var(--cmo-off);
 	display: inline-block;
 }
 
 .cmo-dot-connected {
-	background: #00a32a;
+	background: var(--cmo-success-dot);
 }
 
 .cmo-dot-active {
-	background: #2271b1;
+	background: var(--cmo-accent);
 }
 
 .cmo-dot-off {
-	background: #c3c4c7;
+	background: var(--cmo-off);
+}
+
+.cmo-dot-warning {
+	background: var(--cmo-warning-dot);
+}
+
+/* Keyboard focus */
+
+.cmo-overview-card:focus-visible,
+.cmo-tab:focus-visible {
+	outline: 2px solid var(--cmo-accent);
+	outline-offset: 2px;
+	box-shadow: none;
 }
 
 /* Tabs */
@@ -122,7 +187,7 @@
 .cmo-tabs {
 	display: flex;
 	gap: 4px;
-	border-bottom: 1px solid #dcdcde;
+	border-bottom: 1px solid var(--cmo-border);
 	margin-bottom: 0;
 }
 
@@ -140,21 +205,21 @@
 }
 
 .cmo-tab:hover {
-	color: #2271b1;
+	color: var(--cmo-accent);
 }
 
 .cmo-tab.is-active {
-	color: #1d2327;
-	background: #fff;
-	border-color: #dcdcde;
-	border-bottom-color: #fff;
+	color: var(--cmo-text);
+	background: var(--cmo-surface);
+	border-color: var(--cmo-border);
+	border-bottom-color: var(--cmo-surface);
 }
 
 /* Panel */
 
 .cmo-panel {
-	background: #fff;
-	border: 1px solid #dcdcde;
+	background: var(--cmo-surface);
+	border: 1px solid var(--cmo-border);
 	border-top: none;
 	border-radius: 0 0 8px 8px;
 	padding: 28px 32px;
@@ -167,7 +232,7 @@
 }
 
 .cmo-panel-intro {
-	color: #646970;
+	color: var(--cmo-text-muted);
 	max-width: 640px;
 	margin-top: 0;
 	margin-bottom: 24px;
@@ -193,9 +258,13 @@
 	font-weight: 600;
 }
 
+.cmo-field-row select {
+	max-width: 100%;
+}
+
 .cmo-field-help {
 	margin: 6px 0 0;
-	color: #646970;
+	color: var(--cmo-text-muted);
 	font-size: 13px;
 	line-height: 1.5;
 }
@@ -215,7 +284,7 @@
 .cmo-advanced {
 	margin: 4px 0 24px;
 	border: 1px solid #e0e0e0;
-	border-radius: 6px;
+	border-radius: var(--cmo-radius-sm);
 	padding: 4px 16px;
 	background: #f9f9f9;
 }
@@ -224,7 +293,7 @@
 	cursor: pointer;
 	padding: 10px 0;
 	font-weight: 600;
-	color: #2271b1;
+	color: var(--cmo-accent);
 }
 
 .cmo-advanced[open] summary {
@@ -246,15 +315,15 @@
 	display: flex;
 	align-items: center;
 	gap: 10px;
-	border: 1px solid #dcdcde;
-	border-radius: 6px;
+	border: 1px solid var(--cmo-border);
+	border-radius: var(--cmo-radius-sm);
 	padding: 12px 14px;
 	cursor: pointer;
 }
 
 .cmo-radio-card:has(input:checked) {
-	border-color: #2271b1;
-	background: #f0f6fc;
+	border-color: var(--cmo-accent);
+	background: var(--cmo-accent-soft);
 }
 
 .cmo-radio-card input[type="radio"] {
@@ -270,13 +339,13 @@
 	font-size: 12px;
 	padding: 2px 8px;
 	border-radius: 10px;
-	background: #f0f0f1;
-	color: #646970;
+	background: var(--cmo-border-soft);
+	color: var(--cmo-text-muted);
 }
 
 .cmo-radio-card-status.is-connected {
-	background: #edfaef;
-	color: #00762c;
+	background: var(--cmo-success-soft);
+	color: var(--cmo-success);
 }
 
 /* OAuth status banner */
@@ -286,19 +355,24 @@
 	align-items: center;
 	gap: 10px;
 	padding: 12px 16px;
-	border-radius: 6px;
+	border-radius: var(--cmo-radius-sm);
 	margin-bottom: 24px;
 	max-width: 620px;
 }
 
 .cmo-status-banner.is-connected {
-	background: #edfaef;
-	color: #00762c;
+	background: var(--cmo-success-soft);
+	color: var(--cmo-success);
+}
+
+.cmo-status-banner.is-warning {
+	background: var(--cmo-warning-soft);
+	color: var(--cmo-warning);
 }
 
 .cmo-status-banner.is-off {
-	background: #f6f7f7;
-	color: #646970;
+	background: var(--cmo-surface-muted);
+	color: var(--cmo-text-muted);
 }
 
 .cmo-status-banner .dashicons {
@@ -329,11 +403,11 @@
 }
 
 .cmo-test-result.is-success {
-	color: #00762c;
+	color: var(--cmo-success);
 }
 
 .cmo-test-result.is-error {
-	color: #d63638;
+	color: var(--cmo-error);
 }
 
 /* Setup help */
@@ -341,7 +415,7 @@
 .cmo-setup-help {
 	margin-top: 32px;
 	padding-top: 24px;
-	border-top: 1px solid #f0f0f1;
+	border-top: 1px solid var(--cmo-border-soft);
 	max-width: 640px;
 }
 
@@ -353,7 +427,7 @@
 .cmo-setup-help ol {
 	margin: 0;
 	padding-left: 20px;
-	color: #3c434a;
+	color: var(--cmo-text-body);
 }
 
 .cmo-setup-help li {
@@ -370,18 +444,216 @@
 }
 
 .cmo-badge-local {
-	background: #f0f0f1;
-	color: #646970;
+	background: var(--cmo-border-soft);
+	color: var(--cmo-text-muted);
 }
 
-.cmo-badge-cloud {
-	background: #f0f6fc;
-	color: #2271b1;
+.cmo-badge-cloud,
+.cmo-badge-info {
+	background: var(--cmo-accent-soft);
+	color: var(--cmo-accent);
+}
+
+.cmo-badge-warning {
+	background: var(--cmo-warning-soft);
+	color: var(--cmo-warning);
+}
+
+.cmo-badge-error {
+	background: var(--cmo-error-soft);
+	color: var(--cmo-error);
+}
+
+/* Health & Repair */
+
+.cmo-stats {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 12px;
+	margin-bottom: 24px;
+}
+
+.cmo-stat {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	border: 1px solid var(--cmo-border);
+	border-radius: var(--cmo-radius);
+	padding: 14px 16px;
+}
+
+.cmo-stat-value {
+	font-size: 22px;
+	font-weight: 600;
+	line-height: 1.2;
+	color: var(--cmo-text);
+}
+
+.cmo-stat-label {
+	font-size: 12px;
+	color: var(--cmo-text-muted);
+}
+
+.cmo-stat.is-good .cmo-stat-value {
+	color: var(--cmo-success);
+}
+
+.cmo-stat.is-warning {
+	border-color: var(--cmo-warning-dot);
+	background: var(--cmo-warning-soft);
+}
+
+.cmo-stat.is-warning .cmo-stat-value {
+	color: var(--cmo-warning);
+}
+
+.cmo-tasks {
+	display: grid;
+	gap: 12px;
+	max-width: 720px;
+}
+
+.cmo-task {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	border: 1px solid var(--cmo-border);
+	border-radius: var(--cmo-radius-sm);
+	padding: 14px 16px;
+}
+
+.cmo-task-text {
+	flex: 1;
+}
+
+.cmo-task h3 {
+	margin: 0 0 4px;
+	font-size: 14px;
+}
+
+.cmo-task p {
+	margin: 0;
+	color: var(--cmo-text-muted);
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+.cmo-task .button {
+	flex-shrink: 0;
+}
+
+.cmo-progress {
+	max-width: 720px;
+	margin-top: 16px;
+	padding: 14px 16px;
+	border-radius: var(--cmo-radius-sm);
+	background: var(--cmo-surface-muted);
+}
+
+.cmo-progress[hidden] {
+	display: none;
+}
+
+.cmo-progress-head {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.cmo-progress-text {
+	flex: 1;
+	margin: 0;
+	font-weight: 500;
+}
+
+.cmo-progress-bar {
+	width: 100%;
+	height: 8px;
+	margin-top: 10px;
+	accent-color: var(--cmo-accent);
+}
+
+.cmo-progress-messages {
+	margin: 10px 0 0;
+	color: var(--cmo-error);
+	font-size: 13px;
+}
+
+.cmo-progress-messages:empty {
+	display: none;
+}
+
+.cmo-log {
+	max-width: none;
+}
+
+.cmo-log-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 8px;
+}
+
+.cmo-log-head h3 {
+	margin: 0;
+}
+
+.cmo-log-table td {
+	vertical-align: top;
+}
+
+.cmo-log-table td:first-child,
+.cmo-log-table td:nth-child(2) {
+	white-space: nowrap;
 }
 
 @media (max-width: 782px) {
-	.cmo-overview {
+	.cmo-overview,
+	.cmo-stats {
 		grid-template-columns: repeat(2, 1fr);
+	}
+
+	.cmo-header {
+		flex-wrap: wrap;
+	}
+
+	.cmo-task {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.cmo-header-text {
+		flex-basis: calc(100% - 52px);
+	}
+
+	.cmo-header .cmo-pill {
+		margin-top: 0;
+	}
+
+	/* Stack each activity-log row instead of squeezing four columns. */
+	.cmo-log-table thead {
+		display: none;
+	}
+
+	.cmo-log-table,
+	.cmo-log-table tbody,
+	.cmo-log-table tr,
+	.cmo-log-table td {
+		display: block;
+		width: auto;
+	}
+
+	.cmo-log-table td,
+	.cmo-log-table td:first-child,
+	.cmo-log-table td:nth-child(2) {
+		white-space: normal;
+		padding-top: 2px;
+		padding-bottom: 2px;
+	}
+
+	.cmo-log-table tr {
+		padding: 8px 0;
 	}
 
 	.cmo-tabs {

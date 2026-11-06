@@ -1,0 +1,174 @@
+<?php
+/**
+ * Health & Repair tab: library status, batch tasks (offload or move, verify
+ * and repair, copy back), and the activity log.
+ * Expects $settings (array) from the including template.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+$cmo_stats      = CMO_Repair::instance()->stats();
+$cmo_active     = $settings['active_provider'];
+$cmo_can_upload = '' !== $cmo_active && CMO_Settings::is_connected( $cmo_active );
+$cmo_log        = CMO_Logger::entries( 25 );
+
+$cmo_stat_cards = array(
+	array(
+		'value' => $cmo_stats['total'],
+		'label' => __( 'Media files', 'cloud-media-offload' ),
+		'class' => '',
+		'key'   => 'total',
+	),
+	array(
+		'value' => $cmo_stats['offloaded'],
+		'label' => __( 'In cloud storage', 'cloud-media-offload' ),
+		'class' => 'is-good',
+		'key'   => 'offloaded',
+	),
+	array(
+		'value' => $cmo_stats['local'],
+		'label' => __( 'Only on this server', 'cloud-media-offload' ),
+		'class' => '',
+		'key'   => 'local',
+	),
+	array(
+		'value' => $cmo_stats['broken'] + $cmo_stats['pending'],
+		'label' => __( 'Need attention', 'cloud-media-offload' ),
+		'class' => ( $cmo_stats['broken'] + $cmo_stats['pending'] ) ? 'is-warning' : '',
+		'key'   => 'attention',
+	),
+);
+
+$cmo_tasks = array(
+	'repair'  => array(
+		'title'    => __( 'Check and repair cloud files', 'cloud-media-offload' ),
+		'text'     => __( 'Loads every cloud file from its public link over HTTPS. Broken links are re-shared, re-uploaded from this server, or copied back here so visitors never see a missing image.', 'cloud-media-offload' ),
+		'button'   => __( 'Check & repair now', 'cloud-media-offload' ),
+		'total'    => $cmo_stats['offloaded'],
+		'primary'  => true,
+		'disabled' => 0 === $cmo_stats['offloaded'],
+	),
+	'offload' => array(
+		'title'    => __( 'Offload or move media', 'cloud-media-offload' ),
+		'text'     => $cmo_can_upload
+			/* translators: %s: provider name */
+			? sprintf( __( 'Sends every file that is not yet in %s there, including files stored with another provider. Each file is verified before the site switches to it, and the old copy is removed only afterwards.', 'cloud-media-offload' ), CMO_Settings::label( $cmo_active ) )
+			: __( 'Choose and connect a storage provider on the General tab to use this.', 'cloud-media-offload' ),
+		'button'   => __( 'Start offloading', 'cloud-media-offload' ),
+		'total'    => $cmo_stats['total'],
+		'primary'  => false,
+		'disabled' => ! $cmo_can_upload,
+	),
+	'restore' => array(
+		'title'    => __( 'Copy files back to this server', 'cloud-media-offload' ),
+		'text'     => __( 'Downloads cloud files that are missing on this server. Do this before deactivating or deleting the plugin if local copies were removed, so your pages keep their media.', 'cloud-media-offload' ),
+		'button'   => __( 'Copy files back', 'cloud-media-offload' ),
+		'total'    => $cmo_stats['offloaded'],
+		'primary'  => false,
+		'disabled' => 0 === $cmo_stats['offloaded'],
+	),
+);
+?>
+<h2 class="cmo-panel-title"><?php esc_html_e( 'Health & Repair', 'cloud-media-offload' ); ?></h2>
+<p class="cmo-panel-intro"><?php esc_html_e( 'See where your media lives, fix broken cloud links, and move files between storage providers without breaking your pages.', 'cloud-media-offload' ); ?></p>
+
+<div class="cmo-stats">
+	<?php foreach ( $cmo_stat_cards as $cmo_card ) : ?>
+		<div class="<?php echo esc_attr( trim( 'cmo-stat ' . $cmo_card['class'] ) ); ?>">
+			<span class="cmo-stat-value" data-cmo-stat="<?php echo esc_attr( $cmo_card['key'] ); ?>"><?php echo esc_html( number_format_i18n( $cmo_card['value'] ) ); ?></span>
+			<span class="cmo-stat-label"><?php echo esc_html( $cmo_card['label'] ); ?></span>
+		</div>
+	<?php endforeach; ?>
+</div>
+
+<?php if ( empty( $settings['auto_repair'] ) ) : ?>
+	<div class="cmo-status-banner is-warning">
+		<span class="dashicons dashicons-warning" aria-hidden="true"></span>
+		<span class="cmo-status-text"><?php esc_html_e( 'Automatic checks are off. Turn them on in the General tab so broken links are found and fixed without you.', 'cloud-media-offload' ); ?></span>
+	</div>
+<?php endif; ?>
+
+<div class="cmo-tasks">
+	<?php foreach ( $cmo_tasks as $cmo_task_key => $cmo_task ) : ?>
+		<div class="cmo-task">
+			<div class="cmo-task-text">
+				<h3><?php echo esc_html( $cmo_task['title'] ); ?></h3>
+				<p><?php echo esc_html( $cmo_task['text'] ); ?></p>
+			</div>
+			<button type="button"
+				class="button <?php echo $cmo_task['primary'] ? 'button-primary' : ''; ?> cmo-run-task"
+				data-cmo-task="<?php echo esc_attr( $cmo_task_key ); ?>"
+				data-cmo-total="<?php echo esc_attr( (string) (int) $cmo_task['total'] ); ?>"
+				<?php disabled( $cmo_task['disabled'] ); ?>>
+				<?php echo esc_html( $cmo_task['button'] ); ?>
+			</button>
+		</div>
+	<?php endforeach; ?>
+</div>
+
+<div class="cmo-progress" hidden>
+	<div class="cmo-progress-head">
+		<p class="cmo-progress-text" role="status" aria-live="polite"></p>
+		<button type="button" class="button cmo-stop-task"><?php esc_html_e( 'Stop', 'cloud-media-offload' ); ?></button>
+	</div>
+	<progress class="cmo-progress-bar" max="100" value="0"></progress>
+	<ul class="cmo-progress-messages"></ul>
+</div>
+
+<div class="cmo-setup-help cmo-log">
+	<div class="cmo-log-head">
+		<h3><?php esc_html_e( 'Activity log', 'cloud-media-offload' ); ?></h3>
+		<?php if ( $cmo_log ) : ?>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<?php wp_nonce_field( 'cmo_clear_log' ); ?>
+				<input type="hidden" name="action" value="cmo_clear_log">
+				<button type="submit" class="button-link"><?php esc_html_e( 'Clear log', 'cloud-media-offload' ); ?></button>
+			</form>
+		<?php endif; ?>
+	</div>
+
+	<?php if ( ! $cmo_log ) : ?>
+		<p class="cmo-field-help"><?php esc_html_e( 'Nothing has happened yet. Uploads, repairs and errors will be listed here.', 'cloud-media-offload' ); ?></p>
+	<?php else : ?>
+		<table class="widefat striped cmo-log-table">
+			<thead>
+				<tr>
+					<th scope="col"><?php esc_html_e( 'When', 'cloud-media-offload' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Status', 'cloud-media-offload' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Media', 'cloud-media-offload' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Details', 'cloud-media-offload' ); ?></th>
+				</tr>
+			</thead>
+			<tbody>
+				<?php
+				$cmo_level_labels = array(
+					'info'    => __( 'Done', 'cloud-media-offload' ),
+					'warning' => __( 'Warning', 'cloud-media-offload' ),
+					'error'   => __( 'Error', 'cloud-media-offload' ),
+				);
+				foreach ( $cmo_log as $cmo_entry ) :
+					$cmo_level = isset( $cmo_level_labels[ $cmo_entry['level'] ] ) ? $cmo_entry['level'] : 'info';
+					?>
+					<tr>
+						<td><?php echo esc_html( sprintf( /* translators: %s: human time difference */ __( '%s ago', 'cloud-media-offload' ), human_time_diff( (int) $cmo_entry['time'] ) ) ); ?></td>
+						<td><span class="cmo-badge cmo-badge-<?php echo esc_attr( $cmo_level ); ?>"><?php echo esc_html( $cmo_level_labels[ $cmo_level ] ); ?></span></td>
+						<td>
+							<?php
+							if ( $cmo_entry['attachment_id'] && get_post( $cmo_entry['attachment_id'] ) ) {
+								printf( '<a href="%1$s">%2$s</a>', esc_url( get_edit_post_link( $cmo_entry['attachment_id'] ) ), esc_html( get_the_title( $cmo_entry['attachment_id'] ) ) );
+							} elseif ( $cmo_entry['attachment_id'] ) {
+								echo esc_html( '#' . (int) $cmo_entry['attachment_id'] );
+							} else {
+								echo '&mdash;';
+							}
+							?>
+						</td>
+						<td><?php echo esc_html( $cmo_entry['message'] ); ?></td>
+					</tr>
+				<?php endforeach; ?>
+			</tbody>
+		</table>
+	<?php endif; ?>
+</div>

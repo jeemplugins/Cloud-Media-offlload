@@ -1,8 +1,8 @@
 <?php
 /**
- * The Settings > Cloud Storage admin screen: menu registration, the
- * settings-save handler, the AJAX "Test Connection" endpoint, and asset
- * loading. Markup lives in admin/views/settings-page.php.
+ * The Cloud Storage admin screen: menu registration, the settings-save
+ * handler, AJAX endpoints ("Test connection", Health & Repair batches),
+ * one-time notices, and asset loading. Markup lives in admin/views/.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,15 +13,49 @@ final class CMO_Admin_Page {
 
 	const PAGE_SLUG = 'cloud-media-offload';
 
-	/** @var array */
-	private $tabs = array( 'general', 's3', 'google_drive', 'dropbox', 'onedrive' );
+	/** @var string[] */
+	const TABS = array( 'general', 's3', 'google_drive', 'dropbox', 'onedrive', 'tools' );
 
 	public function register() {
 		add_action( 'admin_menu', array( $this, 'add_menu' ) );
 		add_action( 'admin_post_cmo_save_settings', array( $this, 'handle_save' ) );
+		add_action( 'admin_post_cmo_clear_log', array( $this, 'handle_clear_log' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		add_action( 'wp_ajax_cmo_test_connection', array( $this, 'handle_test_connection' ) );
+		add_action( 'wp_ajax_cmo_tools_batch', array( $this, 'handle_tools_batch' ) );
 	}
+
+	/* ---------------------------------------------------------------------
+	 * One-time notices (kept server-side, so nothing a link can inject).
+	 * ------------------------------------------------------------------- */
+
+	/**
+	 * @param string $type    success|info|warning|error.
+	 * @param string $message Plain text.
+	 */
+	public static function add_notice( $type, $message ) {
+		$key     = 'cmo_notices_' . get_current_user_id();
+		$notices = get_transient( $key );
+		$notices = is_array( $notices ) ? $notices : array();
+
+		$notices[] = array(
+			'type'    => in_array( $type, array( 'success', 'info', 'warning', 'error' ), true ) ? $type : 'info',
+			'message' => (string) $message,
+		);
+		set_transient( $key, $notices, 5 * MINUTE_IN_SECONDS );
+	}
+
+	/** @return array */
+	public static function take_notices() {
+		$key     = 'cmo_notices_' . get_current_user_id();
+		$notices = get_transient( $key );
+		delete_transient( $key );
+		return is_array( $notices ) ? $notices : array();
+	}
+
+	/* ---------------------------------------------------------------------
+	 * Screen
+	 * ------------------------------------------------------------------- */
 
 	public function add_menu() {
 		add_menu_page(
@@ -37,86 +71,171 @@ final class CMO_Admin_Page {
 
 	/** @param string $hook */
 	public function enqueue_assets( $hook ) {
+		if ( 'upload.php' === $hook ) {
+			wp_enqueue_style( 'cmo-admin', CMO_PLUGIN_URL . 'admin/assets/admin.css', array(), CMO_VERSION );
+			return;
+		}
 		if ( 'toplevel_page_' . self::PAGE_SLUG !== $hook ) {
 			return;
 		}
 		wp_enqueue_style( 'cmo-admin', CMO_PLUGIN_URL . 'admin/assets/admin.css', array(), CMO_VERSION );
 		wp_enqueue_script( 'cmo-admin', CMO_PLUGIN_URL . 'admin/assets/admin.js', array(), CMO_VERSION, true );
-		wp_localize_script( 'cmo-admin', 'cmoAdmin', array(
-			'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-			'nonce'   => wp_create_nonce( 'cmo_test_connection' ),
-			'i18n'    => array(
-				'testing' => __( 'Testing...', 'cloud-media-offload' ),
-				'test'    => __( 'Test Connection', 'cloud-media-offload' ),
-				'copied'  => __( 'Copied', 'cloud-media-offload' ),
-				'copy'    => __( 'Copy', 'cloud-media-offload' ),
-				'show'    => __( 'Show', 'cloud-media-offload' ),
-				'hide'    => __( 'Hide', 'cloud-media-offload' ),
-			),
-		) );
+		wp_localize_script(
+			'cmo-admin',
+			'cmoAdmin',
+			array(
+				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+				'nonce'   => wp_create_nonce( 'cmo_admin_ajax' ),
+				'i18n'    => array(
+					'testing'      => __( 'Testing...', 'cloud-media-offload' ),
+					'copied'       => __( 'Copied', 'cloud-media-offload' ),
+					'show'         => __( 'Show', 'cloud-media-offload' ),
+					'hide'         => __( 'Hide', 'cloud-media-offload' ),
+					'requestError' => __( 'The request failed. Check your connection and try again.', 'cloud-media-offload' ),
+					'saveFirst'    => __( 'You have unsaved changes. Save them first: the test uses the saved settings.', 'cloud-media-offload' ),
+					'running'      => __( 'Working... keep this page open.', 'cloud-media-offload' ),
+					'stop'         => __( 'Stop', 'cloud-media-offload' ),
+					'stopped'      => __( 'Stopped.', 'cloud-media-offload' ),
+					/* translators: 1: attachments processed, 2: total */
+					'progress'     => __( '%1$d of about %2$d attachments checked', 'cloud-media-offload' ),
+					/* translators: 1: succeeded or fine, 2: repaired/moved, 3: failed */
+					'summary'      => __( 'Done. %1$d fine, %2$d updated, %3$d need attention.', 'cloud-media-offload' ),
+				),
+			)
+		);
 	}
 
 	/** @return string */
 	private function current_tab() {
-		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'general';
-		return in_array( $tab, $this->tabs, true ) ? $tab : 'general';
-	}
-
-	public function handle_save() {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to do this.', 'cloud-media-offload' ) );
-		}
-		check_admin_referer( 'cmo_save_settings' );
-
-		$input = ( isset( $_POST['cmo'] ) && is_array( $_POST['cmo'] ) ) ? wp_unslash( $_POST['cmo'] ) : array();
-		CMO_Settings::update_settings( $input );
-
-		$tab = isset( $_POST['cmo_active_tab'] ) ? sanitize_key( wp_unslash( $_POST['cmo_active_tab'] ) ) : 'general';
-		if ( ! in_array( $tab, $this->tabs, true ) ) {
-			$tab = 'general';
-		}
-
-		$redirect = add_query_arg( array(
-			'page'      => self::PAGE_SLUG,
-			'tab'       => $tab,
-			'cmo_saved' => '1',
-		), admin_url( 'admin.php' ) );
-		wp_safe_redirect( $redirect );
-		exit;
-	}
-
-	public function handle_test_connection() {
-		check_ajax_referer( 'cmo_test_connection', 'nonce' );
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_send_json_error( array( 'message' => __( 'You do not have permission to do this.', 'cloud-media-offload' ) ) );
-		}
-
-		$provider = isset( $_POST['provider'] ) ? sanitize_key( wp_unslash( $_POST['provider'] ) ) : '';
-		if ( ! in_array( $provider, array( 's3', 'google_drive', 'dropbox', 'onedrive' ), true ) ) {
-			wp_send_json_error( array( 'message' => __( 'Unknown storage provider.', 'cloud-media-offload' ) ) );
-		}
-
-		$provider_obj = CMO_Settings::get_provider( $provider );
-		if ( is_wp_error( $provider_obj ) ) {
-			wp_send_json_error( array( 'message' => $provider_obj->get_error_message() ) );
-		}
-
-		$result = $provider_obj->test_connection();
-		if ( is_wp_error( $result ) ) {
-			wp_send_json_error( array( 'message' => $result->get_error_message() ) );
-		}
-
-		wp_send_json_success( array( 'message' => __( 'Connection successful.', 'cloud-media-offload' ) ) );
+		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'general'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		return in_array( $tab, self::TABS, true ) ? $tab : 'general';
 	}
 
 	public function render() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to access this page.', 'cloud-media-offload' ) );
+			wp_die( esc_html__( 'You do not have permission to access this page.', 'cloud-media-offload' ), 403 );
 		}
 
 		$active_tab = $this->current_tab();
 		$settings   = CMO_Settings::get_settings();
+		$notices    = self::take_notices();
 
 		include CMO_PLUGIN_DIR . 'admin/views/settings-page.php';
+	}
+
+	/* ---------------------------------------------------------------------
+	 * Handlers
+	 * ------------------------------------------------------------------- */
+
+	public function handle_save() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to do this.', 'cloud-media-offload' ), 403 );
+		}
+		check_admin_referer( 'cmo_save_settings' );
+
+		$input  = ( isset( $_POST['cmo'] ) && is_array( $_POST['cmo'] ) ) ? wp_unslash( $_POST['cmo'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated field by field in update_settings().
+		$errors = CMO_Settings::update_settings( $input );
+
+		if ( $errors ) {
+			foreach ( $errors as $error ) {
+				self::add_notice( 'error', $error );
+			}
+			self::add_notice( 'warning', __( 'Other changes were saved; the fields listed above kept their previous values.', 'cloud-media-offload' ) );
+		} else {
+			self::add_notice( 'success', __( 'Settings saved.', 'cloud-media-offload' ) );
+		}
+
+		$settings = CMO_Settings::get_settings();
+		if ( isset( $input['general_form'] ) && '' !== $settings['active_provider'] && ! CMO_Settings::is_connected( $settings['active_provider'] ) ) {
+			self::add_notice(
+				'warning',
+				sprintf(
+					/* translators: %s: provider name */
+					__( '%s is selected but not connected yet, so new uploads will stay on this server until you connect it.', 'cloud-media-offload' ),
+					CMO_Settings::label( $settings['active_provider'] )
+				)
+			);
+		}
+
+		$tab = isset( $_POST['cmo_active_tab'] ) ? sanitize_key( wp_unslash( $_POST['cmo_active_tab'] ) ) : 'general';
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page' => self::PAGE_SLUG,
+					'tab'  => in_array( $tab, self::TABS, true ) ? $tab : 'general',
+				),
+				admin_url( 'admin.php' )
+			)
+		);
+		exit;
+	}
+
+	public function handle_clear_log() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to do this.', 'cloud-media-offload' ), 403 );
+		}
+		check_admin_referer( 'cmo_clear_log' );
+		CMO_Logger::clear();
+		self::add_notice( 'success', __( 'Activity log cleared.', 'cloud-media-offload' ) );
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page' => self::PAGE_SLUG,
+					'tab'  => 'tools',
+				),
+				admin_url( 'admin.php' )
+			)
+		);
+		exit;
+	}
+
+	private function check_ajax() {
+		if ( ! check_ajax_referer( 'cmo_admin_ajax', 'nonce', false ) ) {
+			wp_send_json_error( array( 'message' => __( 'Your session expired. Reload the page and try again.', 'cloud-media-offload' ) ), 403 );
+		}
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'You do not have permission to do this.', 'cloud-media-offload' ) ), 403 );
+		}
+	}
+
+	public function handle_test_connection() {
+		$this->check_ajax();
+
+		$provider = isset( $_POST['provider'] ) ? sanitize_key( wp_unslash( $_POST['provider'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked in check_ajax().
+		if ( ! in_array( $provider, CMO_Settings::PROVIDERS, true ) ) {
+			wp_send_json_error( array( 'message' => __( 'Unknown storage provider.', 'cloud-media-offload' ) ) );
+		}
+
+		$result = CMO_Repair::self_test( $provider );
+		if ( is_wp_error( $result ) ) {
+			wp_send_json_error( array( 'message' => $result->get_error_message() ) );
+		}
+
+		wp_send_json_success( array( 'message' => __( 'Connection works: a test image was uploaded, loaded from its public HTTPS link, and removed.', 'cloud-media-offload' ) ) );
+	}
+
+	public function handle_tools_batch() {
+		$this->check_ajax();
+
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- checked in check_ajax().
+		$task   = isset( $_POST['task'] ) ? sanitize_key( wp_unslash( $_POST['task'] ) ) : '';
+		$cursor = isset( $_POST['cursor'] ) ? absint( $_POST['cursor'] ) : 0;
+		// phpcs:enable
+
+		if ( ! in_array( $task, CMO_Repair::TASKS, true ) ) {
+			wp_send_json_error( array( 'message' => __( 'Unknown task.', 'cloud-media-offload' ) ) );
+		}
+		$settings = CMO_Settings::get_settings();
+		if ( 'offload' === $task && ( '' === $settings['active_provider'] || ! CMO_Settings::is_connected( $settings['active_provider'] ) ) ) {
+			wp_send_json_error( array( 'message' => __( 'Choose and connect a storage provider on the General tab first.', 'cloud-media-offload' ) ) );
+		}
+
+		if ( function_exists( 'set_time_limit' ) ) {
+			@set_time_limit( 120 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		}
+
+		$result          = CMO_Repair::instance()->batch( $task, $cursor );
+		$result['stats'] = CMO_Repair::instance()->stats();
+		wp_send_json_success( $result );
 	}
 }

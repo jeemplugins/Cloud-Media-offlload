@@ -1,133 +1,122 @@
 <?php
 /**
  * Dropbox storage adapter (Dropbox API v2).
+ *
+ * Small files use a single upload call; larger ones use an upload session
+ * in chunks so they are never read into memory whole (and so files above
+ * the 150 MB single-call limit work at all).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class CMO_Provider_Dropbox implements CMO_Provider_Interface {
+final class CMO_Provider_Dropbox extends CMO_OAuth_Provider {
 
-	/** @var string */
-	private $app_key;
-	/** @var string */
-	private $app_secret;
-	/** @var string */
+	const API     = 'https://api.dropboxapi.com/2';
+	const CONTENT = 'https://content.dropboxapi.com/2';
+
+	/** @var string Leading-slash folder, or "" for the root. */
 	private $folder_path;
-	/** @var string */
-	private $access_token;
-	/** @var string */
-	private $refresh_token;
-	/** @var int */
-	private $expires_at;
-	/** @var callable|null */
-	private $token_updater;
 
 	public function __construct( array $config ) {
-		$this->app_key       = isset( $config['app_key'] ) ? $config['app_key'] : '';
-		$this->app_secret    = isset( $config['app_secret'] ) ? $config['app_secret'] : '';
-		$this->folder_path   = '/' . trim( isset( $config['folder_path'] ) ? (string) $config['folder_path'] : '', '/' );
-		$this->access_token  = isset( $config['access_token'] ) ? $config['access_token'] : '';
-		$this->refresh_token = isset( $config['refresh_token'] ) ? $config['refresh_token'] : '';
-		$this->expires_at    = isset( $config['expires_at'] ) ? (int) $config['expires_at'] : 0;
-		$this->token_updater = isset( $config['token_updater'] ) ? $config['token_updater'] : null;
+		$this->load_oauth_config( $config, 'app_key', 'app_secret' );
+		$folder            = self::clean_path( isset( $config['folder_path'] ) ? $config['folder_path'] : '' );
+		$this->folder_path = '' === $folder ? '' : '/' . $folder;
 	}
 
 	public function get_display_name() {
 		return __( 'Dropbox', 'cloud-media-offload' );
 	}
 
-	private function full_path( $remote_path ) {
-		$folder = '/' === $this->folder_path ? '' : $this->folder_path;
-		return $folder . '/' . ltrim( $remote_path, '/' );
+	protected function token_endpoint() {
+		return 'https://api.dropboxapi.com/oauth2/token';
 	}
 
 	/**
-	 * @return true|WP_Error
+	 * @param string $remote_path
+	 * @return string
 	 */
-	private function ensure_token() {
-		if ( $this->access_token && time() < ( $this->expires_at - 60 ) ) {
-			return true;
-		}
-		if ( ! $this->refresh_token ) {
-			return new WP_Error( 'cmo_dropbox_not_connected', __( 'Dropbox is not connected.', 'cloud-media-offload' ) );
-		}
+	private function full_path( $remote_path ) {
+		return $this->folder_path . '/' . self::clean_path( $remote_path );
+	}
 
-		$response = wp_remote_post( 'https://api.dropbox.com/oauth2/token', array(
-			'timeout' => 30,
-			'body'    => array(
-				'grant_type'    => 'refresh_token',
-				'refresh_token' => $this->refresh_token,
-				'client_id'     => $this->app_key,
-				'client_secret' => $this->app_secret,
-			),
-		) );
-		if ( is_wp_error( $response ) ) {
-			return $response;
-		}
+	/**
+	 * Dropbox-API-Arg must be ASCII; wp_json_encode() escapes non-ASCII as \uXXXX.
+	 *
+	 * @param array $data
+	 * @return string
+	 */
+	private static function api_arg( array $data ) {
+		return (string) wp_json_encode( $data );
+	}
 
-		$body = json_decode( wp_remote_retrieve_body( $response ), true );
-		if ( empty( $body['access_token'] ) ) {
-			return new WP_Error( 'cmo_dropbox_refresh_failed', __( 'Failed to refresh the Dropbox access token. Try reconnecting.', 'cloud-media-offload' ) );
-		}
+	/**
+	 * @param string $endpoint e.g. "/files/upload".
+	 * @param array  $arg      Dropbox-API-Arg.
+	 * @param string $body
+	 * @return array|WP_Error
+	 */
+	private function content_call( $endpoint, array $arg, $body ) {
+		return $this->api(
+			self::CONTENT . $endpoint,
+			array(
+				'method'  => 'POST',
+				'timeout' => 300,
+				'headers' => array(
+					'Dropbox-API-Arg' => self::api_arg( $arg ),
+					'Content-Type'    => 'application/octet-stream',
+				),
+				'body'    => $body,
+			)
+		);
+	}
 
-		$this->access_token = $body['access_token'];
-		$this->expires_at   = time() + ( isset( $body['expires_in'] ) ? (int) $body['expires_in'] : 14400 );
-
-		if ( is_callable( $this->token_updater ) ) {
-			call_user_func( $this->token_updater, array(
-				'access_token'  => $this->access_token,
-				'refresh_token' => $this->refresh_token,
-				'expires_at'    => $this->expires_at,
-			) );
-		}
-
-		return true;
+	/**
+	 * @param string $endpoint e.g. "/files/delete_v2".
+	 * @param mixed  $payload
+	 * @return array|WP_Error
+	 */
+	private function rpc( $endpoint, $payload ) {
+		return $this->api(
+			self::API . $endpoint,
+			array(
+				'method'  => 'POST',
+				'headers' => array( 'Content-Type' => 'application/json' ),
+				'body'    => null === $payload ? 'null' : wp_json_encode( $payload ),
+			)
+		);
 	}
 
 	public function upload( $local_path, $remote_path, $mime_type ) {
-		$ready = $this->ensure_token();
-		if ( is_wp_error( $ready ) ) {
-			return $ready;
-		}
-		if ( ! file_exists( $local_path ) ) {
-			return new WP_Error( 'cmo_missing_file', __( 'Local file not found.', 'cloud-media-offload' ) );
-		}
-		$content = file_get_contents( $local_path );
-		if ( false === $content ) {
-			return new WP_Error( 'cmo_read_failed', __( 'Could not read local file.', 'cloud-media-offload' ) );
+		$size = $this->readable_size( $local_path );
+		if ( is_wp_error( $size ) ) {
+			return $size;
 		}
 
-		$path    = $this->full_path( $remote_path );
-		$api_arg = wp_json_encode( array(
+		$path   = $this->full_path( $remote_path );
+		$commit = array(
 			'path'       => $path,
 			'mode'       => 'overwrite',
 			'autorename' => false,
 			'mute'       => true,
-		) );
+		);
 
-		$response = wp_remote_post( 'https://content.dropboxapi.com/2/files/upload', array(
-			'timeout' => 120,
-			'headers' => array(
-				'Authorization'   => 'Bearer ' . $this->access_token,
-				'Dropbox-API-Arg' => $api_arg,
-				'Content-Type'    => 'application/octet-stream',
-			),
-			'body'    => $content,
-		) );
+		if ( $size <= self::CHUNK_SIZE ) {
+			$content = file_get_contents( $local_path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			if ( false === $content ) {
+				return new WP_Error( 'cmo_read_failed', __( 'Could not read local file.', 'cloud-media-offload' ) );
+			}
+			$response = $this->content_call( '/files/upload', $commit, $content );
+		} else {
+			$response = $this->session_upload( $local_path, $size, $commit );
+		}
+
 		if ( is_wp_error( $response ) ) {
 			return $response;
 		}
-
-		$code = wp_remote_retrieve_response_code( $response );
-		if ( $code < 200 || $code >= 300 ) {
-			return new WP_Error( 'cmo_dropbox_upload_failed', sprintf(
-				/* translators: 1: HTTP status code, 2: response body */
-				__( 'Dropbox upload failed (HTTP %1$d): %2$s', 'cloud-media-offload' ),
-				$code,
-				wp_remote_retrieve_body( $response )
-			) );
+		if ( ! CMO_Http::is_success( $response ) ) {
+			return CMO_Http::error( 'cmo_dropbox_upload_failed', __( 'Dropbox upload', 'cloud-media-offload' ), $response );
 		}
 
 		$url = $this->get_or_create_shared_link( $path );
@@ -135,7 +124,75 @@ final class CMO_Provider_Dropbox implements CMO_Provider_Interface {
 			return $url;
 		}
 
-		return array( 'id' => $path, 'url' => $url );
+		return array(
+			'id'  => $path,
+			'url' => $url,
+		);
+	}
+
+	/**
+	 * @param string $local_path
+	 * @param int    $size
+	 * @param array  $commit
+	 * @return array|WP_Error Response of the finish call.
+	 */
+	private function session_upload( $local_path, $size, array $commit ) {
+		$handle = fopen( $local_path, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+		if ( false === $handle ) {
+			return new WP_Error( 'cmo_read_failed', __( 'Could not open local file for reading.', 'cloud-media-offload' ) );
+		}
+
+		$chunk = (string) fread( $handle, self::CHUNK_SIZE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread
+		$start = $this->content_call( '/files/upload_session/start', array( 'close' => false ), $chunk );
+		$data  = CMO_Http::json( $start );
+		if ( ! CMO_Http::is_success( $start ) || empty( $data['session_id'] ) ) {
+			fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+			return CMO_Http::error( 'cmo_dropbox_upload_failed', __( 'Starting the Dropbox upload session', 'cloud-media-offload' ), $start );
+		}
+
+		$session = $data['session_id'];
+		$offset  = strlen( $chunk );
+
+		while ( $offset < $size ) {
+			$chunk = (string) fread( $handle, self::CHUNK_SIZE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread
+			if ( '' === $chunk ) {
+				break;
+			}
+			$cursor = array(
+				'session_id' => $session,
+				'offset'     => $offset,
+			);
+			if ( $offset + strlen( $chunk ) >= $size ) {
+				fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+				return $this->content_call(
+					'/files/upload_session/finish',
+					array(
+						'cursor' => $cursor,
+						'commit' => $commit,
+					),
+					$chunk
+				);
+			}
+			$append = $this->content_call( '/files/upload_session/append_v2', array( 'cursor' => $cursor ), $chunk );
+			if ( ! CMO_Http::is_success( $append ) ) {
+				fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+				return CMO_Http::error( 'cmo_dropbox_upload_failed', __( 'Dropbox upload', 'cloud-media-offload' ), $append );
+			}
+			$offset += strlen( $chunk );
+		}
+
+		fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		return $this->content_call(
+			'/files/upload_session/finish',
+			array(
+				'cursor' => array(
+					'session_id' => $session,
+					'offset'     => $offset,
+				),
+				'commit' => $commit,
+			),
+			''
+		);
 	}
 
 	/**
@@ -143,89 +200,101 @@ final class CMO_Provider_Dropbox implements CMO_Provider_Interface {
 	 * @return string|WP_Error
 	 */
 	private function get_or_create_shared_link( $path ) {
-		$response = wp_remote_post( 'https://api.dropboxapi.com/2/sharing/create_shared_link_with_settings', array(
-			'timeout' => 30,
-			'headers' => array(
-				'Authorization' => 'Bearer ' . $this->access_token,
-				'Content-Type'  => 'application/json',
-			),
-			'body'    => wp_json_encode( array( 'path' => $path ) ),
-		) );
-		if ( is_wp_error( $response ) ) {
-			return $response;
-		}
+		$response = $this->rpc( '/sharing/create_shared_link_with_settings', array( 'path' => $path ) );
+		$body     = CMO_Http::json( $response );
 
-		$body = json_decode( wp_remote_retrieve_body( $response ), true );
-		$code = wp_remote_retrieve_response_code( $response );
-
-		if ( $code >= 200 && $code < 300 && ! empty( $body['url'] ) ) {
-			return $this->to_direct_link( $body['url'] );
+		if ( CMO_Http::is_success( $response ) && ! empty( $body['url'] ) ) {
+			return self::to_direct_link( $body['url'] );
 		}
 
 		if ( isset( $body['error']['.tag'] ) && 'shared_link_already_exists' === $body['error']['.tag'] ) {
-			$list = wp_remote_post( 'https://api.dropboxapi.com/2/sharing/list_shared_links', array(
-				'timeout' => 30,
-				'headers' => array(
-					'Authorization' => 'Bearer ' . $this->access_token,
-					'Content-Type'  => 'application/json',
-				),
-				'body'    => wp_json_encode( array( 'path' => $path, 'direct_only' => true ) ),
-			) );
-			if ( is_wp_error( $list ) ) {
-				return $list;
+			if ( ! empty( $body['error']['shared_link_already_exists']['metadata']['url'] ) ) {
+				return self::to_direct_link( $body['error']['shared_link_already_exists']['metadata']['url'] );
 			}
-			$list_body = json_decode( wp_remote_retrieve_body( $list ), true );
-			if ( ! empty( $list_body['links'][0]['url'] ) ) {
-				return $this->to_direct_link( $list_body['links'][0]['url'] );
+			$list = $this->rpc(
+				'/sharing/list_shared_links',
+				array(
+					'path'        => $path,
+					'direct_only' => true,
+				)
+			);
+			$data = CMO_Http::json( $list );
+			if ( ! empty( $data['links'][0]['url'] ) ) {
+				return self::to_direct_link( $data['links'][0]['url'] );
 			}
 		}
 
-		return new WP_Error( 'cmo_dropbox_share_failed', __( 'Could not create a Dropbox shared link for the uploaded file.', 'cloud-media-offload' ) );
+		return is_wp_error( $response )
+			? $response
+			: CMO_Http::error( 'cmo_dropbox_share_failed', __( 'Creating the Dropbox shared link', 'cloud-media-offload' ), $response );
 	}
 
-	private function to_direct_link( $url ) {
-		return preg_replace( '/\?dl=0$/', '?raw=1', $url );
+	/**
+	 * Turns a Dropbox share link into one that serves the raw file bytes.
+	 *
+	 * Handles both the legacy "/s/…?dl=0" links and the current
+	 * "/scl/fi/…?rlkey=…&dl=0" links (the 1.0.0 regex only matched the
+	 * former, so new links served an HTML preview page instead of the image).
+	 *
+	 * @param string $url
+	 * @return string
+	 */
+	public static function to_direct_link( $url ) {
+		$url   = CMO_Http::force_https( $url );
+		$parts = wp_parse_url( $url );
+		if ( empty( $parts['host'] ) ) {
+			return $url;
+		}
+		$query = array();
+		if ( ! empty( $parts['query'] ) ) {
+			wp_parse_str( $parts['query'], $query );
+		}
+		unset( $query['dl'], $query['raw'] );
+		$query['raw'] = '1';
+
+		return 'https://' . $parts['host'] . ( isset( $parts['path'] ) ? $parts['path'] : '/' ) . '?' . http_build_query( $query, '', '&', PHP_QUERY_RFC3986 );
+	}
+
+	public function download( $id, $local_path ) {
+		$ready = $this->ensure_token();
+		if ( is_wp_error( $ready ) ) {
+			return $ready;
+		}
+		return $this->stream_to_file(
+			self::CONTENT . '/files/download',
+			$this->with_auth(
+				array(
+					'method'  => 'POST',
+					'headers' => array( 'Dropbox-API-Arg' => self::api_arg( array( 'path' => (string) $id ) ) ),
+				)
+			),
+			$local_path,
+			__( 'Dropbox download', 'cloud-media-offload' )
+		);
+	}
+
+	public function get_public_url( $id, $remote_path ) {
+		return $this->get_or_create_shared_link( '' !== (string) $id ? (string) $id : $this->full_path( $remote_path ) );
 	}
 
 	public function delete( $id ) {
-		$ready = $this->ensure_token();
-		if ( is_wp_error( $ready ) ) {
-			return $ready;
-		}
-		$response = wp_remote_post( 'https://api.dropboxapi.com/2/files/delete_v2', array(
-			'timeout' => 30,
-			'headers' => array(
-				'Authorization' => 'Bearer ' . $this->access_token,
-				'Content-Type'  => 'application/json',
-			),
-			'body'    => wp_json_encode( array( 'path' => $id ) ),
-		) );
+		$response = $this->rpc( '/files/delete_v2', array( 'path' => (string) $id ) );
 		if ( is_wp_error( $response ) ) {
 			return $response;
 		}
-		$code = wp_remote_retrieve_response_code( $response );
-		return ( $code >= 200 && $code < 300 ) || 409 === $code;
+		if ( CMO_Http::is_success( $response ) ) {
+			return true;
+		}
+		// 409 path_lookup/not_found: already gone, which is the goal.
+		$body = CMO_Http::json( $response );
+		return 409 === (int) wp_remote_retrieve_response_code( $response )
+			&& isset( $body['error_summary'] ) && false !== strpos( $body['error_summary'], 'not_found' );
 	}
 
 	public function test_connection() {
-		$ready = $this->ensure_token();
-		if ( is_wp_error( $ready ) ) {
-			return $ready;
-		}
-		$response = wp_remote_post( 'https://api.dropboxapi.com/2/users/get_current_account', array(
-			'timeout' => 30,
-			'headers' => array(
-				'Authorization' => 'Bearer ' . $this->access_token,
-				'Content-Type'  => 'application/json',
-			),
-			'body'    => 'null',
-		) );
-		if ( is_wp_error( $response ) ) {
-			return $response;
-		}
-		$code = wp_remote_retrieve_response_code( $response );
-		if ( $code < 200 || $code >= 300 ) {
-			return new WP_Error( 'cmo_dropbox_auth_failed', __( 'Could not verify the Dropbox connection.', 'cloud-media-offload' ) );
+		$response = $this->rpc( '/users/get_current_account', null );
+		if ( ! CMO_Http::is_success( $response ) ) {
+			return CMO_Http::error( 'cmo_dropbox_auth_failed', __( 'Verifying the Dropbox connection', 'cloud-media-offload' ), $response );
 		}
 		return true;
 	}

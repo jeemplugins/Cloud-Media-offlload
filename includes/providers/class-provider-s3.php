@@ -2,13 +2,22 @@
 /**
  * Amazon S3 (and S3-compatible services: Cloudflare R2, DigitalOcean Spaces,
  * Backblaze B2, MinIO, ...) storage adapter.
+ *
+ * Always HTTPS. Files above the multipart threshold are uploaded in parts so
+ * large videos are never read into memory whole.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class CMO_Provider_S3 implements CMO_Provider_Interface {
+final class CMO_Provider_S3 extends CMO_Provider_Base {
+
+	/** Files larger than this use multipart upload. */
+	const MULTIPART_THRESHOLD = 33554432; // 32 MiB.
+
+	/** Multipart part size (S3 minimum is 5 MiB). */
+	const PART_SIZE = 16777216; // 16 MiB.
 
 	/** @var string */
 	private $access_key;
@@ -18,160 +27,313 @@ final class CMO_Provider_S3 implements CMO_Provider_Interface {
 	private $region;
 	/** @var string */
 	private $bucket;
-	/** @var string */
-	private $endpoint;
+	/** @var string Host (and optional port) of a custom endpoint, no scheme. */
+	private $endpoint_host = '';
 	/** @var bool */
 	private $path_style;
 	/** @var string */
 	private $acl;
+	/** @var string */
+	private $prefix;
+	/** @var string */
+	private $public_url;
 
 	public function __construct( array $config ) {
-		$this->access_key = isset( $config['access_key'] ) ? $config['access_key'] : '';
-		$this->secret_key = isset( $config['secret_key'] ) ? $config['secret_key'] : '';
-		$this->region     = ! empty( $config['region'] ) ? $config['region'] : 'us-east-1';
-		$this->bucket     = isset( $config['bucket'] ) ? $config['bucket'] : '';
-		$this->endpoint   = isset( $config['endpoint'] ) ? rtrim( (string) $config['endpoint'], '/' ) : '';
+		$this->access_key = isset( $config['access_key'] ) ? (string) $config['access_key'] : '';
+		$this->secret_key = isset( $config['secret_key'] ) ? (string) $config['secret_key'] : '';
+		$this->region     = ! empty( $config['region'] ) ? (string) $config['region'] : 'us-east-1';
+		$this->bucket     = isset( $config['bucket'] ) ? trim( (string) $config['bucket'], '/' ) : '';
 		$this->path_style = ! empty( $config['path_style'] );
-		$this->acl        = isset( $config['acl'] ) ? $config['acl'] : 'public-read';
+		$this->acl        = isset( $config['acl'] ) ? (string) $config['acl'] : 'public-read';
+		$this->prefix     = isset( $config['prefix'] ) ? self::clean_path( $config['prefix'] ) : '';
+		$this->public_url = isset( $config['public_url'] ) ? rtrim( CMO_Http::force_https( $config['public_url'] ), '/' ) : '';
+
+		if ( ! empty( $config['endpoint'] ) ) {
+			$parsed = wp_parse_url( CMO_Http::force_https( $config['endpoint'] ) );
+			if ( ! empty( $parsed['host'] ) ) {
+				$this->endpoint_host = strtolower( $parsed['host'] ) . ( isset( $parsed['port'] ) ? ':' . (int) $parsed['port'] : '' );
+			}
+		}
+
+		// Virtual-hosted URLs for bucket names containing dots fail TLS
+		// certificate validation (*.s3.amazonaws.com does not match a.b.s3...).
+		if ( false !== strpos( $this->bucket, '.' ) ) {
+			$this->path_style = true;
+		}
 	}
 
 	public function get_display_name() {
 		return __( 'Amazon S3', 'cloud-media-offload' );
 	}
 
-	private function get_scheme_and_host() {
-		if ( $this->endpoint ) {
-			$parsed = wp_parse_url( $this->endpoint );
-			return array(
-				isset( $parsed['scheme'] ) ? $parsed['scheme'] : 'https',
-				isset( $parsed['host'] ) ? $parsed['host'] : $this->endpoint,
-			);
+	/** @return string */
+	private function host() {
+		if ( $this->endpoint_host ) {
+			return $this->endpoint_host;
 		}
 		if ( $this->path_style ) {
-			return array( 'https', 's3.' . $this->region . '.amazonaws.com' );
+			return 's3.' . $this->region . '.amazonaws.com';
 		}
-		return array( 'https', $this->bucket . '.s3.' . $this->region . '.amazonaws.com' );
+		return $this->bucket . '.s3.' . $this->region . '.amazonaws.com';
 	}
 
-	private function get_object_uri( $remote_path ) {
-		$remote_path = ltrim( $remote_path, '/' );
-		if ( $this->path_style || $this->endpoint ) {
-			return '/' . trim( $this->bucket, '/' ) . '/' . $remote_path;
+	/**
+	 * @param string $key
+	 * @return string Unencoded request path.
+	 */
+	private function object_uri( $key ) {
+		if ( $this->path_style || $this->endpoint_host ) {
+			return '/' . $this->bucket . '/' . $key;
 		}
-		return '/' . $remote_path;
+		return '/' . $key;
 	}
 
-	public function get_public_url( $remote_path ) {
-		$parts  = $this->get_scheme_and_host();
-		$scheme = $parts[0];
-		$host   = $parts[1];
-		return $scheme . '://' . $host . $this->get_object_uri( $remote_path );
+	/**
+	 * @param string $remote_path
+	 * @return string Object key including the configured prefix.
+	 */
+	private function key_for( $remote_path ) {
+		return self::clean_path( ( $this->prefix ? $this->prefix . '/' : '' ) . $remote_path );
+	}
+
+	/**
+	 * @param string $key
+	 * @return string
+	 */
+	private function url_for_key( $key ) {
+		if ( $this->public_url ) {
+			return $this->public_url . CMO_S3_Signer::encode_path( '/' . $key );
+		}
+		return 'https://' . $this->host() . CMO_S3_Signer::encode_path( $this->object_uri( $key ) );
 	}
 
 	/**
 	 * @param string $method
-	 * @param string $remote_path
-	 * @param string $payload
-	 * @param array  $extra_headers
-	 * @return array|WP_Error wp_remote_request()-style response.
+	 * @param string $key
+	 * @param string $body
+	 * @param array  $headers
+	 * @param array  $query
+	 * @param array  $extra_args Extra wp_remote_request() args (e.g. streaming).
+	 * @return array|WP_Error
 	 */
-	private function request( $method, $remote_path, $payload = '', array $extra_headers = array() ) {
-		$parts  = $this->get_scheme_and_host();
-		$scheme = $parts[0];
-		$host   = $parts[1];
-		$uri    = $this->get_object_uri( $remote_path );
+	private function request( $method, $key, $body = '', array $headers = array(), array $query = array(), array $extra_args = array() ) {
+		$host = $this->host();
+		$uri  = $this->object_uri( $key );
 
-		$signed_headers = CMO_S3_Signer::sign(
-			$method,
-			$host,
-			$uri,
-			$extra_headers,
-			$payload,
-			$this->region,
-			$this->access_key,
-			$this->secret_key
-		);
+		$signed = CMO_S3_Signer::sign( $method, $host, $uri, $headers, hash( 'sha256', $body ), $this->region, $this->access_key, $this->secret_key, $query );
 
-		$args = array(
-			'method'  => $method,
-			'headers' => $signed_headers,
-			'timeout' => 60,
-		);
-		if ( 'PUT' === $method ) {
-			$args['body'] = $payload;
+		$url = 'https://' . $host . CMO_S3_Signer::encode_path( $uri );
+		if ( $query ) {
+			$url .= '?' . CMO_S3_Signer::canonical_query( $query );
 		}
 
-		return wp_remote_request( $scheme . '://' . $host . $uri, $args );
+		$args = array_merge(
+			array(
+				'method'  => $method,
+				'headers' => $signed,
+				'timeout' => 120,
+			),
+			$extra_args
+		);
+		if ( '' !== $body ) {
+			$args['body'] = $body;
+		}
+
+		return CMO_Http::request( $url, $args );
 	}
 
-	public function upload( $local_path, $remote_path, $mime_type ) {
-		if ( ! file_exists( $local_path ) ) {
-			return new WP_Error( 'cmo_missing_file', __( 'Local file not found.', 'cloud-media-offload' ) );
-		}
+	/** @return true|WP_Error */
+	private function check_configured() {
 		if ( '' === $this->access_key || '' === $this->secret_key || '' === $this->bucket ) {
-			return new WP_Error( 'cmo_s3_not_configured', __( 'Amazon S3 is not fully configured.', 'cloud-media-offload' ) );
+			return new WP_Error( 'cmo_s3_not_configured', __( 'Amazon S3 is not fully configured: enter an access key, secret key and bucket.', 'cloud-media-offload' ) );
 		}
-		$payload = file_get_contents( $local_path );
-		if ( false === $payload ) {
-			return new WP_Error( 'cmo_read_failed', __( 'Could not read local file.', 'cloud-media-offload' ) );
-		}
+		return true;
+	}
 
-		$headers = array( 'content-type' => $mime_type );
+	/**
+	 * @param string $mime_type
+	 * @return array
+	 */
+	private function object_headers( $mime_type ) {
+		$headers = array(
+			'content-type'  => $mime_type,
+			'cache-control' => (string) apply_filters( 'cmo_s3_cache_control', 'public, max-age=31536000', $mime_type ),
+		);
 		if ( $this->acl && 'none' !== $this->acl ) {
 			$headers['x-amz-acl'] = $this->acl;
 		}
+		return $headers;
+	}
 
-		$response = $this->request( 'PUT', $remote_path, $payload, $headers );
-		if ( is_wp_error( $response ) ) {
-			return $response;
+	public function upload( $local_path, $remote_path, $mime_type ) {
+		$ready = $this->check_configured();
+		if ( is_wp_error( $ready ) ) {
+			return $ready;
+		}
+		$size = $this->readable_size( $local_path );
+		if ( is_wp_error( $size ) ) {
+			return $size;
 		}
 
-		$code = wp_remote_retrieve_response_code( $response );
-		if ( $code < 200 || $code >= 300 ) {
-			return new WP_Error( 'cmo_s3_upload_failed', sprintf(
-				/* translators: 1: HTTP status code, 2: response body */
-				__( 'S3 upload failed (HTTP %1$d): %2$s', 'cloud-media-offload' ),
-				$code,
-				wp_remote_retrieve_body( $response )
-			) );
+		$key = $this->key_for( $remote_path );
+
+		if ( $size > (int) apply_filters( 'cmo_s3_multipart_threshold', self::MULTIPART_THRESHOLD ) ) {
+			$result = $this->multipart_upload( $local_path, $key, $mime_type, $size );
+		} else {
+			$payload = file_get_contents( $local_path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			if ( false === $payload ) {
+				return new WP_Error( 'cmo_read_failed', __( 'Could not read local file.', 'cloud-media-offload' ) );
+			}
+			$response = $this->request( 'PUT', $key, $payload, $this->object_headers( $mime_type ) );
+			$result   = CMO_Http::is_success( $response ) ? true : CMO_Http::error( 'cmo_s3_upload_failed', __( 'S3 upload', 'cloud-media-offload' ), $response );
 		}
 
-		return array( 'id' => ltrim( $remote_path, '/' ), 'url' => $this->get_public_url( $remote_path ) );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		return array(
+			'id'  => $key,
+			'url' => $this->url_for_key( $key ),
+		);
+	}
+
+	/**
+	 * @param string $local_path
+	 * @param string $key
+	 * @param string $mime_type
+	 * @param int    $size
+	 * @return true|WP_Error
+	 */
+	private function multipart_upload( $local_path, $key, $mime_type, $size ) {
+		$init = $this->request( 'POST', $key, '', $this->object_headers( $mime_type ), array( 'uploads' => '' ) );
+		if ( ! CMO_Http::is_success( $init ) || ! preg_match( '#<UploadId>([^<]+)</UploadId>#', wp_remote_retrieve_body( $init ), $match ) ) {
+			return CMO_Http::error( 'cmo_s3_upload_failed', __( 'Starting the S3 multipart upload', 'cloud-media-offload' ), $init );
+		}
+		$upload_id = html_entity_decode( $match[1], ENT_QUOTES | ENT_XML1, 'UTF-8' );
+
+		$handle = fopen( $local_path, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+		if ( false === $handle ) {
+			$this->request( 'DELETE', $key, '', array(), array( 'uploadId' => $upload_id ) );
+			return new WP_Error( 'cmo_read_failed', __( 'Could not open local file for reading.', 'cloud-media-offload' ) );
+		}
+
+		$parts  = array();
+		$number = 1;
+		$error  = null;
+
+		while ( ! feof( $handle ) ) {
+			$chunk = fread( $handle, self::PART_SIZE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread
+			if ( false === $chunk ) {
+				$error = new WP_Error( 'cmo_read_failed', __( 'Could not read local file.', 'cloud-media-offload' ) );
+				break;
+			}
+			if ( '' === $chunk ) {
+				break;
+			}
+			$response = $this->request(
+				'PUT',
+				$key,
+				$chunk,
+				array(),
+				array(
+					'partNumber' => (string) $number,
+					'uploadId'   => $upload_id,
+				)
+			);
+			$etag     = wp_remote_retrieve_header( $response, 'etag' );
+			if ( ! CMO_Http::is_success( $response ) || ! $etag ) {
+				$error = CMO_Http::error( 'cmo_s3_upload_failed', __( 'S3 multipart upload', 'cloud-media-offload' ), $response );
+				break;
+			}
+			$parts[ $number ] = is_array( $etag ) ? end( $etag ) : $etag;
+			$number++;
+		}
+		fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+
+		if ( null === $error ) {
+			$xml = '<CompleteMultipartUpload>';
+			foreach ( $parts as $part_number => $etag ) {
+				$xml .= '<Part><PartNumber>' . (int) $part_number . '</PartNumber><ETag>' . esc_xml( $etag ) . '</ETag></Part>';
+			}
+			$xml     .= '</CompleteMultipartUpload>';
+			$complete = $this->request( 'POST', $key, $xml, array( 'content-type' => 'application/xml' ), array( 'uploadId' => $upload_id ) );
+
+			// S3 can answer 200 with an <Error> body for CompleteMultipartUpload.
+			if ( CMO_Http::is_success( $complete ) && false === strpos( wp_remote_retrieve_body( $complete ), '<Error>' ) ) {
+				return true;
+			}
+			$error = CMO_Http::error( 'cmo_s3_upload_failed', __( 'Completing the S3 multipart upload', 'cloud-media-offload' ), $complete );
+		}
+
+		$this->request( 'DELETE', $key, '', array(), array( 'uploadId' => $upload_id ) );
+		return $error;
+	}
+
+	public function download( $id, $local_path ) {
+		$ready = $this->check_configured();
+		if ( is_wp_error( $ready ) ) {
+			return $ready;
+		}
+		$dir = dirname( $local_path );
+		if ( ! wp_mkdir_p( $dir ) ) {
+			return new WP_Error( 'cmo_mkdir_failed', __( 'Could not create the local uploads folder.', 'cloud-media-offload' ) );
+		}
+		$temp     = $local_path . '.cmo-part';
+		$response = $this->request(
+			'GET',
+			$id,
+			'',
+			array(),
+			array(),
+			array(
+				'stream'   => true,
+				'filename' => $temp,
+				'timeout'  => 300,
+			)
+		);
+		if ( ! CMO_Http::is_success( $response ) ) {
+			if ( file_exists( $temp ) ) {
+				wp_delete_file( $temp );
+			}
+			return CMO_Http::error( 'cmo_download_failed', __( 'S3 download', 'cloud-media-offload' ), $response );
+		}
+		if ( ! @rename( $temp, $local_path ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			wp_delete_file( $temp );
+			return new WP_Error( 'cmo_write_failed', __( 'Could not write the downloaded file to disk.', 'cloud-media-offload' ) );
+		}
+		return true;
+	}
+
+	public function get_public_url( $id, $remote_path ) {
+		return $this->url_for_key( '' !== (string) $id ? (string) $id : $this->key_for( $remote_path ) );
 	}
 
 	public function delete( $id ) {
-		$response = $this->request( 'DELETE', $id );
+		$ready = $this->check_configured();
+		if ( is_wp_error( $ready ) ) {
+			return $ready;
+		}
+		$response = $this->request( 'DELETE', (string) $id );
 		if ( is_wp_error( $response ) ) {
 			return $response;
 		}
-		$code = wp_remote_retrieve_response_code( $response );
+		$code = (int) wp_remote_retrieve_response_code( $response );
 		return ( $code >= 200 && $code < 300 ) || 404 === $code;
 	}
 
 	public function test_connection() {
-		if ( '' === $this->access_key || '' === $this->secret_key ) {
-			return new WP_Error( 'cmo_s3_no_credentials', __( 'Enter an access key and secret key first.', 'cloud-media-offload' ) );
-		}
-		if ( '' === $this->bucket ) {
-			return new WP_Error( 'cmo_s3_no_bucket', __( 'Enter a bucket name first.', 'cloud-media-offload' ) );
+		$ready = $this->check_configured();
+		if ( is_wp_error( $ready ) ) {
+			return $ready;
 		}
 
-		$test_key = '.cmo-connection-test-' . time() . '.txt';
-		$put      = $this->request( 'PUT', $test_key, 'cloud-media-offload connection test', array( 'content-type' => 'text/plain' ) );
-		if ( is_wp_error( $put ) ) {
-			return $put;
+		$key = $this->key_for( '.cmo-connection-test-' . wp_generate_password( 12, false ) . '.txt' );
+		$put = $this->request( 'PUT', $key, 'cloud-media-offload connection test', array( 'content-type' => 'text/plain' ) );
+		if ( ! CMO_Http::is_success( $put ) ) {
+			return CMO_Http::error( 'cmo_s3_auth_failed', __( 'S3 test upload', 'cloud-media-offload' ), $put );
 		}
-		$code = wp_remote_retrieve_response_code( $put );
-		if ( $code < 200 || $code >= 300 ) {
-			return new WP_Error( 'cmo_s3_auth_failed', sprintf(
-				/* translators: 1: HTTP status code, 2: response body */
-				__( 'S3 test upload failed (HTTP %1$d): %2$s', 'cloud-media-offload' ),
-				$code,
-				wp_remote_retrieve_body( $put )
-			) );
-		}
-
-		$this->delete( $test_key );
+		$this->delete( $key );
 		return true;
 	}
 }

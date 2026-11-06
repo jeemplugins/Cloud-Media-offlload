@@ -49,12 +49,12 @@ $cmo_provider_config = array(
 		'secret_field' => 'client_secret',
 		'id_label'     => __( 'Application (client) ID', 'cloud-media-offload' ),
 		'secret_label' => __( 'Client Secret', 'cloud-media-offload' ),
-		'intro'        => __( 'Files are uploaded to a folder in your OneDrive and shared with an anonymous view link. OneDrive links open a preview page rather than raw file bytes, so this provider suits document and backup offloading better than hotlinked images on a high-traffic page.', 'cloud-media-offload' ),
+		'intro'        => __( 'Files are uploaded to a folder in your OneDrive and shared with an anonymous link that serves the file itself. Each link is checked after upload; if your account type only offers preview pages, the file keeps being served from this server. Suits smaller sites and documents better than high-traffic image hosting.', 'cloud-media-offload' ),
 		'setup_steps'  => array(
 			__( 'Go to the Azure Portal > App registrations and click "New registration".', 'cloud-media-offload' ),
 			__( 'Under "Redirect URI", choose "Web" and paste the redirect URI shown below.', 'cloud-media-offload' ),
 			__( 'After creating the app, go to "Certificates & secrets" and create a new client secret. Copy its value immediately - it is hidden afterwards.', 'cloud-media-offload' ),
-			__( 'Go to "API permissions" and add the Microsoft Graph delegated permissions Files.ReadWrite and offline_access.', 'cloud-media-offload' ),
+			__( 'Go to "API permissions" and add the Microsoft Graph delegated permissions Files.ReadWrite, User.Read and offline_access.', 'cloud-media-offload' ),
 			__( 'Copy the Application (client) ID from the app Overview page, paste it and the client secret below, save, then click Connect.', 'cloud-media-offload' ),
 		),
 	),
@@ -70,7 +70,7 @@ $cmo_connected = CMO_Settings::is_connected( $cmo_provider );
 $cmo_has_secret = '' !== $cmo_settings[ $cmo_config['secret_field'] ];
 $cmo_redirect_uri = CMO_OAuth_Handler::redirect_uri();
 ?>
-<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-cmo-track-changes>
 	<?php wp_nonce_field( 'cmo_save_settings' ); ?>
 	<input type="hidden" name="action" value="cmo_save_settings">
 	<input type="hidden" name="cmo_active_tab" value="<?php echo esc_attr( $cmo_provider ); ?>">
@@ -78,9 +78,16 @@ $cmo_redirect_uri = CMO_OAuth_Handler::redirect_uri();
 	<h2 class="cmo-panel-title"><?php echo esc_html( $cmo_config['label'] ); ?></h2>
 	<p class="cmo-panel-intro"><?php echo esc_html( $cmo_config['intro'] ); ?></p>
 
-	<div class="cmo-status-banner <?php echo $cmo_connected ? 'is-connected' : 'is-off'; ?>">
+	<?php if ( ! is_ssl() ) : ?>
+		<div class="cmo-status-banner is-warning">
+			<span class="dashicons dashicons-warning" aria-hidden="true"></span>
+			<span class="cmo-status-text"><?php esc_html_e( 'This admin screen is not using HTTPS. The redirect URI below is HTTPS-only, so the connection will only complete once your site has a working SSL certificate.', 'cloud-media-offload' ); ?></span>
+		</div>
+	<?php endif; ?>
+
+	<div class="cmo-status-banner <?php echo esc_attr( $cmo_connected ? 'is-connected' : 'is-off' ); ?>">
 		<?php if ( $cmo_connected ) : ?>
-			<span class="dashicons dashicons-yes-alt"></span>
+			<span class="dashicons dashicons-yes-alt" aria-hidden="true"></span>
 			<span class="cmo-status-text">
 				<?php
 				if ( ! empty( $cmo_settings['account_email'] ) ) {
@@ -94,11 +101,11 @@ $cmo_redirect_uri = CMO_OAuth_Handler::redirect_uri();
 				}
 				?>
 			</span>
-			<a class="button cmo-disconnect-btn" href="<?php echo wp_nonce_url( admin_url( 'admin-post.php?action=cmo_oauth_disconnect&provider=' . $cmo_provider ), 'cmo_oauth_disconnect_' . $cmo_provider ); ?>" onclick="return confirm('<?php echo esc_js( __( 'Disconnect this account? Files already uploaded will keep working, but new uploads will stop going here.', 'cloud-media-offload' ) ); ?>');">
+			<a class="button cmo-disconnect-btn" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=cmo_oauth_disconnect&provider=' . $cmo_provider ), 'cmo_oauth_disconnect_' . $cmo_provider ) ); ?>" data-cmo-confirm="<?php esc_attr_e( 'Disconnect this account? Files already uploaded keep their links, but new uploads stop going here and broken links can no longer be repaired until you reconnect.', 'cloud-media-offload' ); ?>">
 				<?php esc_html_e( 'Disconnect', 'cloud-media-offload' ); ?>
 			</a>
 		<?php else : ?>
-			<span class="dashicons dashicons-warning"></span>
+			<span class="dashicons dashicons-warning" aria-hidden="true"></span>
 			<span class="cmo-status-text"><?php esc_html_e( 'Not connected', 'cloud-media-offload' ); ?></span>
 		<?php endif; ?>
 	</div>
@@ -112,20 +119,21 @@ $cmo_redirect_uri = CMO_OAuth_Handler::redirect_uri();
 		<label for="cmo_<?php echo esc_attr( $cmo_provider ); ?>_secret"><?php echo esc_html( $cmo_config['secret_label'] ); ?></label>
 		<div class="cmo-secret-input">
 			<input type="password" id="cmo_<?php echo esc_attr( $cmo_provider ); ?>_secret" name="cmo[<?php echo esc_attr( $cmo_provider ); ?>][<?php echo esc_attr( $cmo_config['secret_field'] ); ?>]" value="" autocomplete="new-password" spellcheck="false" class="regular-text" placeholder="<?php echo $cmo_has_secret ? esc_attr__( 'Saved - leave blank to keep it', 'cloud-media-offload' ) : ''; ?>">
-			<button type="button" class="button cmo-toggle-visibility" data-target="cmo_<?php echo esc_attr( $cmo_provider ); ?>_secret"><?php esc_html_e( 'Show', 'cloud-media-offload' ); ?></button>
+			<button type="button" class="button cmo-toggle-visibility" data-target="cmo_<?php echo esc_attr( $cmo_provider ); ?>_secret" aria-controls="cmo_<?php echo esc_attr( $cmo_provider ); ?>_secret" aria-pressed="false"><?php esc_html_e( 'Show', 'cloud-media-offload' ); ?></button>
 		</div>
 	</div>
 
 	<?php if ( 'google_drive' === $cmo_provider ) : ?>
 		<div class="cmo-field-row">
 			<label for="cmo_gdrive_folder"><?php esc_html_e( 'Folder ID (optional)', 'cloud-media-offload' ); ?></label>
-			<input type="text" id="cmo_gdrive_folder" name="cmo[google_drive][folder_id]" value="<?php echo esc_attr( $cmo_settings['folder_id'] ); ?>" class="regular-text">
-			<p class="cmo-field-help"><?php esc_html_e( 'The long ID from a Google Drive folder URL. Leave blank to upload to the root of My Drive.', 'cloud-media-offload' ); ?></p>
+			<input type="text" id="cmo_gdrive_folder" name="cmo[google_drive][folder_id]" value="<?php echo esc_attr( $cmo_settings['folder_id'] ); ?>" class="regular-text" spellcheck="false" pattern="[A-Za-z0-9_\-]{5,}">
+			<p class="cmo-field-help"><?php esc_html_e( 'The destination folder: the long ID from the folder\'s URL in Google Drive. Leave blank to upload to the root of My Drive.', 'cloud-media-offload' ); ?></p>
 		</div>
 	<?php elseif ( 'dropbox' === $cmo_provider ) : ?>
 		<div class="cmo-field-row">
 			<label for="cmo_dropbox_folder"><?php esc_html_e( 'Folder path', 'cloud-media-offload' ); ?></label>
-			<input type="text" id="cmo_dropbox_folder" name="cmo[dropbox][folder_path]" value="<?php echo esc_attr( $cmo_settings['folder_path'] ); ?>" class="regular-text" placeholder="wp-media">
+			<input type="text" id="cmo_dropbox_folder" name="cmo[dropbox][folder_path]" value="<?php echo esc_attr( $cmo_settings['folder_path'] ); ?>" class="regular-text" placeholder="wp-media" spellcheck="false">
+			<p class="cmo-field-help"><?php esc_html_e( 'Destination folder inside your Dropbox (or app folder). Changing it only affects files uploaded afterwards.', 'cloud-media-offload' ); ?></p>
 		</div>
 	<?php elseif ( 'onedrive' === $cmo_provider ) : ?>
 		<div class="cmo-field-row">
@@ -135,14 +143,15 @@ $cmo_redirect_uri = CMO_OAuth_Handler::redirect_uri();
 		</div>
 		<div class="cmo-field-row">
 			<label for="cmo_onedrive_folder"><?php esc_html_e( 'Folder path', 'cloud-media-offload' ); ?></label>
-			<input type="text" id="cmo_onedrive_folder" name="cmo[onedrive][folder_path]" value="<?php echo esc_attr( $cmo_settings['folder_path'] ); ?>" class="regular-text" placeholder="wp-media">
+			<input type="text" id="cmo_onedrive_folder" name="cmo[onedrive][folder_path]" value="<?php echo esc_attr( $cmo_settings['folder_path'] ); ?>" class="regular-text" placeholder="wp-media" spellcheck="false">
+			<p class="cmo-field-help"><?php esc_html_e( 'Destination folder inside your OneDrive. Changing it only affects files uploaded afterwards.', 'cloud-media-offload' ); ?></p>
 		</div>
 	<?php endif; ?>
 
 	<div class="cmo-field-row">
 		<label for="cmo_<?php echo esc_attr( $cmo_provider ); ?>_redirect"><?php esc_html_e( 'Redirect URI', 'cloud-media-offload' ); ?></label>
 		<div class="cmo-copy-input">
-			<input type="text" id="cmo_<?php echo esc_attr( $cmo_provider ); ?>_redirect" value="<?php echo esc_attr( $cmo_redirect_uri ); ?>" readonly class="regular-text" onclick="this.select();">
+			<input type="text" id="cmo_<?php echo esc_attr( $cmo_provider ); ?>_redirect" value="<?php echo esc_attr( $cmo_redirect_uri ); ?>" readonly class="regular-text cmo-select-on-focus">
 			<button type="button" class="button cmo-copy-btn" data-copy-target="cmo_<?php echo esc_attr( $cmo_provider ); ?>_redirect"><?php esc_html_e( 'Copy', 'cloud-media-offload' ); ?></button>
 		</div>
 		<p class="cmo-field-help"><?php esc_html_e( 'Paste this exact URL into the redirect/callback URI field of your app settings.', 'cloud-media-offload' ); ?></p>
@@ -151,14 +160,14 @@ $cmo_redirect_uri = CMO_OAuth_Handler::redirect_uri();
 	<p class="cmo-actions">
 		<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Changes', 'cloud-media-offload' ); ?></button>
 		<?php if ( '' !== $cmo_settings[ $cmo_config['id_field'] ] ) : ?>
-			<a class="button button-secondary" href="<?php echo wp_nonce_url( admin_url( 'admin-post.php?action=cmo_oauth_connect&provider=' . $cmo_provider ), 'cmo_oauth_connect_' . $cmo_provider ); ?>">
+			<a class="button button-secondary" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=cmo_oauth_connect&provider=' . $cmo_provider ), 'cmo_oauth_connect_' . $cmo_provider ) ); ?>">
 				<?php echo $cmo_connected ? esc_html__( 'Reconnect', 'cloud-media-offload' ) : esc_html__( 'Connect', 'cloud-media-offload' ); ?>
 			</a>
 		<?php endif; ?>
 		<?php if ( $cmo_connected ) : ?>
 			<button type="button" class="button cmo-test-connection" data-provider="<?php echo esc_attr( $cmo_provider ); ?>"><?php esc_html_e( 'Test Connection', 'cloud-media-offload' ); ?></button>
 		<?php endif; ?>
-		<span class="cmo-test-result" aria-live="polite"></span>
+		<span class="cmo-test-result" role="status" aria-live="polite"></span>
 	</p>
 
 	<div class="cmo-setup-help">
