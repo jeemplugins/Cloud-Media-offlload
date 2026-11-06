@@ -1,4 +1,7 @@
 tests
+docs
+reviews
+README.md
 .git
 .gitignore
 .distignore

@@ -175,7 +175,7 @@ final class CMO_OAuth_Handler {
 			/* translators: %s: provider name */
 			sprintf( __( 'Connected to %s.', 'loom-cloud-media-offload' ), CMO_Settings::label( $provider ) )
 		);
-		CMO_Admin_Page::add_notice( 'success', __( 'Connected successfully. Use "Test connection" to confirm files load over HTTPS.', 'loom-cloud-media-offload' ) );
+		CMO_Admin_Page::add_notice( 'success', __( 'Connected successfully. Use "Test Connection" to confirm files load over HTTPS.', 'loom-cloud-media-offload' ) );
 		$this->redirect_to_settings( $provider );
 	}
 

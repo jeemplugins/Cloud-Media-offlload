@@ -27,7 +27,9 @@
 	--cmo-off: #c3c4c7;
 	--cmo-radius: 8px;
 	--cmo-radius-sm: 6px;
+	--cmo-radius-pill: 999px;
 	--cmo-transition: 0.15s ease;
+	--cmo-shadow-raised: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
 @supports (background: color-mix(in srgb, red 50%, white)) {
@@ -69,7 +71,7 @@
 	flex-shrink: 0;
 	margin-top: 6px;
 	padding: 4px 10px;
-	border-radius: 999px;
+	border-radius: var(--cmo-radius-pill);
 	font-size: 12px;
 	font-weight: 600;
 }
@@ -127,7 +129,7 @@
 .cmo-overview-card:hover,
 .cmo-overview-card:focus {
 	border-color: var(--cmo-accent);
-	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+	box-shadow: var(--cmo-shadow-raised);
 	color: var(--cmo-text);
 }
 
@@ -213,7 +215,7 @@
 	transition: color var(--cmo-transition);
 	border: 1px solid transparent;
 	border-bottom: none;
-	border-radius: 6px 6px 0 0;
+	border-radius: var(--cmo-radius-sm) var(--cmo-radius-sm) 0 0;
 	margin-bottom: -1px;
 }
 
@@ -234,7 +236,7 @@
 	background: var(--cmo-surface);
 	border: 1px solid var(--cmo-border);
 	border-top: none;
-	border-radius: 0 0 8px 8px;
+	border-radius: 0 0 var(--cmo-radius) var(--cmo-radius);
 	padding: 28px 32px;
 }
 
@@ -364,7 +366,7 @@
 .cmo-radio-card-status {
 	font-size: 12px;
 	padding: 2px 8px;
-	border-radius: 10px;
+	border-radius: var(--cmo-radius-pill);
 	background: var(--cmo-border-soft);
 	color: var(--cmo-text-muted);
 }
@@ -374,7 +376,7 @@
 	color: var(--cmo-success);
 }
 
-/* OAuth status banner */
+/* Status banner (provider tabs, Health & Repair) */
 
 .cmo-status-banner {
 	display: flex;
@@ -466,7 +468,7 @@
 	display: inline-block;
 	font-size: 12px;
 	padding: 2px 8px;
-	border-radius: 10px;
+	border-radius: var(--cmo-radius-pill);
 }
 
 .cmo-badge-local {

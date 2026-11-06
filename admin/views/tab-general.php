@@ -17,6 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<h2 class="cmo-panel-title"><?php esc_html_e( 'General settings', 'loom-cloud-media-offload' ); ?></h2>
 	<p class="cmo-panel-intro"><?php esc_html_e( 'Choose which connected storage account new uploads go to.', 'loom-cloud-media-offload' ); ?></p>
 
+	<div class="cmo-field-row">
 	<fieldset class="cmo-provider-picker">
 		<legend class="screen-reader-text"><?php esc_html_e( 'Active storage provider', 'loom-cloud-media-offload' ); ?></legend>
 		<?php
@@ -32,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<span class="cmo-radio-card-label"><?php echo esc_html( $cmo_label ); ?></span>
 				<?php if ( '' !== $cmo_value ) : ?>
 					<span class="cmo-radio-card-status <?php echo esc_attr( $cmo_connected ? 'is-connected' : 'is-off' ); ?>">
-						<?php echo $cmo_connected ? esc_html__( 'Connected', 'loom-cloud-media-offload' ) : esc_html__( 'Not connected yet', 'loom-cloud-media-offload' ); ?>
+						<?php echo $cmo_connected ? esc_html__( 'Connected', 'loom-cloud-media-offload' ) : esc_html__( 'Not connected', 'loom-cloud-media-offload' ); ?>
 					</span>
 				<?php endif; ?>
 			</label>
@@ -43,6 +44,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<p class="cmo-field-help">
 		<?php esc_html_e( 'Connect a provider on its own tab first, then select it here. Existing media is not moved automatically: use "Offload or move media" on the Health & Repair tab. Switching provider later moves files safely: each file is copied and verified before its old copy is removed.', 'loom-cloud-media-offload' ); ?>
 	</p>
+	</div>
 
 	<div class="cmo-field-row cmo-field-row-checkbox">
 		<label>

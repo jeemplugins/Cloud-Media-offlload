@@ -114,7 +114,7 @@ final class CMO_Admin_Page {
 	public function add_menu() {
 		add_menu_page(
 			__( 'Loom Cloud Media Offload', 'loom-cloud-media-offload' ),
-			__( 'Loom Cloud Media', 'loom-cloud-media-offload' ),
+			__( 'Loom Cloud', 'loom-cloud-media-offload' ),
 			'manage_options',
 			self::PAGE_SLUG,
 			array( $this, 'render' ),
@@ -148,7 +148,7 @@ final class CMO_Admin_Page {
 					'requestError' => __( 'The request failed. Check your connection and try again.', 'loom-cloud-media-offload' ),
 					'saveFirst'    => __( 'You have unsaved changes. Save them first: the test uses the saved settings.', 'loom-cloud-media-offload' ),
 					'running'      => __( 'Working... keep this page open.', 'loom-cloud-media-offload' ),
-					'stop'         => __( 'Stop', 'loom-cloud-media-offload' ),
+					'saveFirstConnect' => __( 'You have unsaved changes. Save them first: Connect uses the saved app credentials.', 'loom-cloud-media-offload' ),
 					'stopped'      => __( 'Stopped.', 'loom-cloud-media-offload' ),
 					/* translators: 1: attachments processed, 2: total */
 					'progress'     => __( '%1$d of about %2$d attachments checked', 'loom-cloud-media-offload' ),

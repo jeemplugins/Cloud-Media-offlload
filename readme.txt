@@ -1,234 +1,156 @@
-=== Cloud Media Offload ===
-Contributors: yourname
-Tags: media, offload, s3, google drive, dropbox, onedrive, cloud storage
+=== Loom Cloud Media Offload ===
+Contributors: jeemplugins
+Tags: offload media, amazon s3, cloud storage, cloudflare r2, google drive
 Requires at least: 5.5
-Tested up to: 6.6
+Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Offload WordPress media library uploads to Amazon S3 (or S3-compatible storage), Google Drive, Dropbox, or Microsoft OneDrive - over HTTPS only, with every file verified before it is served and broken links repaired automatically.
+Offload WordPress media to Amazon S3, Cloudflare R2, Google Drive, Dropbox or OneDrive. HTTPS only, every file checked, broken images repaired.
 
 == Description ==
 
-Cloud Media Offload connects your WordPress Media Library to a cloud storage
-account. Once connected and set as the active provider, new uploads (the
-original file plus every generated thumbnail size) are pushed to that
-account, and the plugin rewrites the URLs WordPress serves so images,
-downloads, and responsive `srcset` markup all point at the cloud copy.
+Loom Cloud Media Offload is a WordPress media offload plugin. It moves the files in your Media Library to cloud storage and serves them from there, without ever showing your visitors a broken image.
 
-Supported storage providers:
+Before your site uses a cloud copy, Loom loads it from its public HTTPS link, exactly as a visitor's browser would. Your own copy stays on the server until the cloud copy has proved that it works.
 
-* **Amazon S3** (and S3-compatible services: Cloudflare R2, DigitalOcean
-  Spaces, Backblaze B2, MinIO, ...) - static access key/secret, no OAuth
-  app registration needed. Recommended for production/high-traffic sites,
-  since it serves files at predictable, permanent URLs.
-* **Google Drive** - OAuth2, uploads into a Drive folder, shared as
-  "anyone with the link".
-* **Dropbox** - OAuth2, uploads into a Dropbox folder, shared with a
-  direct link.
-* **Microsoft OneDrive** - OAuth2, uploads into a OneDrive folder, shared
-  with an anonymous view link.
+= Where your media can go =
 
-You can only offload to one active provider at a time, but you can connect
-all four and switch later - already-uploaded files keep working after a
-switch because the plugin remembers, per attachment, which provider holds
-its files.
+* **Amazon S3** and S3-compatible storage: **Cloudflare R2**, **DigitalOcean Spaces**, **Backblaze B2**, **MinIO**. Best for real sites: fast, works with your own domain or CDN, keeps responsive image sizes.
+* **Google Drive**, **Dropbox** and **Microsoft OneDrive**. Good for small sites, staging sites and archives.
 
-= Key features =
+= Four rules that keep your pages working =
 
-* **HTTPS only.** Every connection to a storage provider, every redirect it
-  answers with, and every public file URL the site serves is HTTPS. Plain
-  `http://` endpoints are refused when you save them, `http://` links are
-  upgraded, and TLS certificate checks cannot be switched off by other
-  plugins for this plugin's requests.
-* **Verified before it is served.** After each upload the plugin loads the
-  file from its public link the way a visitor would. Only then does the
-  site switch to it, and only then can the local copy be deleted.
-* **Never a broken image.** If a cloud link stops working, the site serves
-  the copy on this server instead; if there is no local copy, it is copied
-  back from the cloud first.
-* **Self-repair.** An hourly health check (and the Health & Repair tab, and
-  Media Library bulk actions) re-checks files, re-creates sharing links,
-  re-uploads files, retries uploads that failed, and logs what it did.
-* **Safe moves between providers.** Switch the active provider and use
-  "Offload or move media": each file is copied (downloaded from the old
-  provider if the local copy was removed), verified, switched over, and only
-  then removed from the old provider. If the new links do not work, the move
-  is undone.
-* **Old posts keep working.** Upload URLs saved in post content are rewritten
-  to the current location when the page is rendered (stored content is never
-  modified).
-* Every registered image size, custom array sizes, the pre-scaling original
-  (`-scaled` images) and PDF previews are uploaded and resolved to their own
-  cloud file. Edited and regenerated images are synced automatically.
-* Large files are streamed in chunks (S3 multipart, Google Drive resumable,
-  Dropbox upload sessions, OneDrive upload sessions) instead of being read
-  into memory.
-* Destination folder per provider (S3 prefix, Dropbox/OneDrive folder, Drive
-  folder ID) and an optional HTTPS CDN/custom domain for S3 (required for
-  Cloudflare R2 public buckets).
-* Deleting an attachment also deletes its cloud copies.
-* Secrets (API keys, OAuth tokens) are encrypted at rest and never rendered
-  back into the settings page.
+1. **Checked before it is used.** Every uploaded file is loaded from its public link over HTTPS before your site switches to it.
+2. **A safety net stays in place.** If you choose to delete local copies, Loom deletes a file only after every size of it has passed the check.
+3. **Problems fix themselves.** Every hour Loom checks a few files. If a link stops working, visitors get the copy on your server while Loom re-shares the link, uploads the file again, or copies it back.
+4. **Moves are reversible until they succeed.** Switching provider copies, checks, switches and only then deletes the old copy. If the new links fail, nothing changes.
 
-= Requirements =
+= Features =
 
-* WordPress 5.5+
-* PHP 7.4+ with the `openssl` extension (AES-256-GCM)
-* Outbound HTTPS access from your server to the storage provider's API
-* An HTTPS admin URL to connect Google Drive, Dropbox or OneDrive (their
-  OAuth redirect URI must be HTTPS)
+* Offloads every image size, the large original WordPress keeps for big photos, PDF previews, videos and documents.
+* Old posts keep working: links to your media inside post content are updated as each page is shown. Stored content is never changed.
+* **Health & Repair** screen: see what is in the cloud, what is only on your server and what needs attention; offload or move your whole library with a progress bar; check and repair everything; copy files back.
+* Media Library **Storage** column and bulk actions: offload, check and repair, copy back.
+* **Test Connection** uploads a tiny image, loads it from its public HTTPS link and deletes it, so you know visitors can see your files before anything goes live.
+* Destination folder for every provider, plus a custom domain or CDN address for S3-compatible storage (required for Cloudflare R2 public buckets).
+* Large files upload in chunks (S3 multipart, Google Drive resumable, Dropbox and OneDrive upload sessions), so big videos do not exhaust memory.
+* Edited and regenerated images are synced automatically.
+* Activity log in plain language, with links to each file.
+* Faster pages: browsers are told to connect to your media host early.
+
+= Security =
+
+* HTTPS only, everywhere. Plain `http://` storage addresses are refused, every redirect is checked, and certificate checks stay on even if another plugin turns them off.
+* Secret keys and sign-in tokens are encrypted with AES-256-GCM and never shown again.
+* Google, Dropbox and Microsoft sign-in uses a one-time security code and PKCE.
+* Two files with the same name never overwrite each other in the cloud.
+* Only administrators can change settings. Authors can offload only their own media.
+
+= Full guide and support =
+
+* Step-by-step guide: [jeemplugins.com/loom-cloud-media-offload](https://jeemplugins.com/loom-cloud-media-offload)
+* Support: loomcloud.media@jeemplugins.com
+* Author: Jassim Mohammad, jassim.mohammad@jeemplugins.com
+
+== External services ==
+
+This plugin connects to the cloud storage service you choose, so that it can store your media files there and serve them to visitors. Nothing is sent anywhere until you enter your own credentials and select a provider. All connections use HTTPS.
+
+**Amazon S3 or another S3-compatible service** (Cloudflare R2, DigitalOcean Spaces, Backblaze B2, MinIO or the endpoint you enter). The plugin sends your media files, their file names and folder paths, and requests signed with your access key, when you upload, check, repair, move, copy back or delete media. Visitors' browsers load the files from the address you configure. Amazon Web Services: [terms](https://aws.amazon.com/service-terms/), [privacy](https://aws.amazon.com/privacy/). For other S3-compatible services, that provider's terms and privacy policy apply.
+
+**Google Drive** (accounts.google.com, oauth2.googleapis.com, openidconnect.googleapis.com, www.googleapis.com, drive.google.com). The plugin sends your OAuth credentials when you connect, then your media files and file names when you upload, check, repair, move, copy back or delete media, and reads your account e-mail to show which account is connected. Google: [terms](https://policies.google.com/terms), [privacy](https://policies.google.com/privacy).
+
+**Dropbox** (www.dropbox.com, api.dropboxapi.com, content.dropboxapi.com). Same data and occasions as above. Dropbox: [terms](https://www.dropbox.com/terms), [privacy](https://www.dropbox.com/privacy).
+
+**Microsoft OneDrive** (login.microsoftonline.com, graph.microsoft.com, api.onedrive.com). Same data and occasions as above. Microsoft: [services agreement](https://www.microsoft.com/servicesagreement), [privacy](https://privacy.microsoft.com/privacystatement).
 
 == Installation ==
 
-1. Upload the `cloud-media-offload` folder to `/wp-content/plugins/`, or
-   install the zip via Plugins > Add New > Upload Plugin.
-2. Activate the plugin.
-3. Go to **Cloud Storage** in the WordPress admin menu.
-4. Open the tab for the provider you want to use and follow its "Setup
-   steps" section to create the app credentials that provider requires.
-5. Save the credentials, click **Connect** (Google Drive / Dropbox /
-   OneDrive), then **Test Connection**. The test uploads a tiny image, loads
-   it from its public HTTPS link, and deletes it - if visitors could not see
-   your files, it tells you why before anything goes live.
-6. On the **General** tab, select that provider as the active provider.
-7. Upload a test image to the Media Library and confirm it appears
-   correctly on the front end before turning on "Delete the local copy
-   after a verified upload".
-8. To send existing media to the cloud, open **Health & Repair** and click
-   **Start offloading**.
+1. Go to **Plugins > Add New**, search for "Loom Cloud Media Offload" or upload the zip, and click **Activate**.
+2. Open **Loom Cloud** in the admin menu.
+3. Open the tab for your storage provider and follow the setup steps shown there.
+4. Click **Save Changes**, then **Connect** (Google Drive, Dropbox, OneDrive), then **Test Connection**.
+5. On the **General** tab, select the provider and save. New uploads now go to the cloud.
+6. Upload one test image and check it on a page.
+7. To move existing media, open **Health & Repair** and click **Start offloading**.
+8. Turn on **Delete the local copy after a verified upload** only once your pages look right.
+
+Requirements: WordPress 5.5+, PHP 7.4+ with OpenSSL, and HTTPS on your site (needed to connect Google Drive, Dropbox and OneDrive).
 
 == Frequently Asked Questions ==
 
-= Will this move my existing media library to the cloud automatically? =
+= How do I offload WordPress media to Amazon S3? =
 
-No, not automatically. New uploads are offloaded going forward once you
-activate a provider. To migrate existing files, use **Health & Repair >
-Start offloading** (it runs in small batches with a progress bar), or select
-files in the Media Library list view and choose "Offload to cloud storage"
-from the Bulk actions menu.
+Create a bucket and an access key, enter them on the **Amazon S3** tab, click **Test Connection**, then select Amazon S3 on the **General** tab. Use **Health & Repair > Start offloading** for existing files.
 
-= What happens if a cloud file stops loading? =
+= Can I use Cloudflare R2, DigitalOcean Spaces or Backblaze B2? =
 
-The plugin notices during its hourly check (or when you click "Check &
-repair now"), serves the local copy meanwhile, and tries to fix the link:
-re-sharing it, re-uploading it, or copying it back from the cloud. Anything
-it cannot fix is listed in the activity log and counted under "Need
-attention".
+Yes. Enter the service's HTTPS endpoint under **Advanced**. For Cloudflare R2, also enter your `r2.dev` address or custom domain as the **Public file URL**, because R2's upload address is not public.
 
-= Which provider should I use? =
+= Will my old posts break when I move images to the cloud? =
 
-Amazon S3 (or an S3-compatible service) if this is a real, public-facing
-site with meaningful traffic - it serves files at stable, predictable
-URLs designed for exactly this purpose. Google Drive, Dropbox, and
-OneDrive are consumer file-storage products with sharing-link mechanisms
-that work well for smaller sites, staging environments, or backup/archive
-use, but are not designed as a CDN.
+No. Links to your media inside posts are updated as each page is shown.
 
-= Why do sized images on OneDrive/Dropbox/Google Drive sometimes not act like a normal image URL? =
+= Is it safe to delete the images from my server? =
 
-Those three services generate sharing links, not path-based URLs the way
-S3 does. The plugin resolves the correct sharing link for every image size
-itself, so `<img>` tags work. WordPress only builds `srcset` when the file
-name appears in the image URL, so responsive `srcset` is available with S3
-but not with these three. Each link is verified after upload; if a provider
-or account type serves a preview page instead of the file (this can happen
-with some OneDrive and Google Drive accounts), the plugin detects it and
-keeps serving that file from this server.
+Yes, once your pages look right. Loom deletes a local file only after every size of it has loaded from the cloud over HTTPS. Image editing and thumbnail regeneration need the local file, so copy it back first if you plan to do either.
 
-= What happens if I disconnect a provider or deactivate the plugin? =
+= What happens if my cloud storage goes down or a link breaks? =
 
-Disconnecting a provider only stops new uploads from going there; files
-already uploaded keep their cloud URLs, but they can no longer be repaired
-or moved until you reconnect.
+Files that fail the check are served from your server. Loom then tries to repair them each hour. If a file is only in the cloud, it is copied back to your server during the next check so the site can serve it.
 
-Deactivating or deleting the plugin stops the URL rewriting, so WordPress
-links to the local files again. **If you turned on "Delete the local copy",
-run Health & Repair > "Copy files back" first**, or those files will be
-missing. Deleting the plugin removes its settings and records; it does not
-delete files in your cloud storage account.
+= How do I fix broken images after offloading? =
 
-= Can I keep the encryption key out of the database server's reach? =
+Open **Health & Repair** and click **Check and repair now**. Read the **Activity log** for anything Loom could not fix alone; it explains the cause in plain words.
 
-Yes. By default secrets are encrypted with a key derived from your
-`wp-config.php` salts. Define `CMO_ENCRYPTION_KEY` in `wp-config.php` (a
-long random string) before saving credentials to use a dedicated key.
-Changing salts or that constant makes saved secrets unreadable; re-enter
-them afterwards.
+= How do I move my media from one cloud to another? =
 
-== Security ==
+Connect the new provider, select it on the **General** tab, then click **Start offloading** on **Health & Repair**. Each file is copied, checked, switched and only then removed from the old provider.
 
-* Storage traffic is HTTPS-only: non-HTTPS endpoints are rejected on save,
-  every request and redirect hop is checked, certificate verification is
-  forced on, the bearer token is dropped on cross-host redirects, and
-  requests to private/loopback addresses are refused (filter
-  `cmo_reject_unsafe_urls` to allow a private S3-compatible server).
-* All settings changes, OAuth connect/disconnect, AJAX actions and bulk
-  actions require the right capability and a WordPress nonce.
-* OAuth uses a per-user, single-use state value and PKCE (S256).
-* Secrets are encrypted at rest with AES-256-GCM (authenticated, so a
-  tampered value is rejected). Values saved by 1.0.x are re-encrypted on
-  upgrade. They are never sent back to the browser.
-* Bucket names, regions, tenants and folder paths are validated so they
-  cannot alter request hosts or escape the destination folder.
-* Provider error messages are shortened and stripped of markup before they
-  are shown or logged; notices are stored server-side, so a crafted link
-  cannot put text on the settings screen.
-* The plugin adds no public (non-admin) endpoints.
+= Can I store WordPress images on Google Drive, Dropbox or OneDrive? =
 
-== Known Limitations ==
+Yes. These work well for small sites and archives. They are slower than S3, do not support responsive image sizes, and their images rarely appear in Google Images.
 
-* Only one provider can be active for new uploads at a time.
-* Image editing and thumbnail regeneration need the local original. If
-  local copies were deleted, copy the file back first (bulk action "Copy
-  cloud files back to this server").
-* Image-optimisation plugins that process files after upload may not find
-  the local file when "Delete the local copy" is on.
-* Google Drive, Dropbox and OneDrive are consumer file-sharing services with
-  rate limits; use S3 (or an S3-compatible service with a CDN) for
-  high-traffic sites.
+= Does offloading media help SEO and page speed? =
+
+With S3-compatible storage and a CDN on your own domain, yes: images load quickly, keep responsive sizes and can be indexed. Loom also tells browsers to connect to your media host early.
+
+= Does it work with WooCommerce product images? =
+
+Yes. Product images are ordinary Media Library images.
+
+= What should I do before uninstalling? =
+
+If you turned on "Delete the local copy", open **Health & Repair** and click **Copy files back** first. Deleting the plugin removes its settings and records but not the files in your cloud account.
+
+= Where are my keys stored? =
+
+In your WordPress database, encrypted with AES-256-GCM. To use your own encryption key, define `CMO_ENCRYPTION_KEY` in `wp-config.php` before saving credentials.
 
 == Changelog ==
 
+= 1.2.0 =
+* Renamed to Loom Cloud Media Offload. New plugin page, author details, and Settings, Documentation and Support links on the Plugins screen.
+* Security fix: with "Delete the local copy" on, a new upload with the same file name could overwrite, and later delete, another file's cloud copy. Same-name uploads now get a unique name, overwrites are refused, and shared cloud files are never deleted.
+* Pages now connect early to the media host (faster largest-image load).
+* Settings screens follow your admin colour scheme; clearer field names; Connect warns about unsaved changes; Clear log asks for confirmation; progress errors are announced to screen readers.
+
 = 1.1.0 =
-* Security: HTTPS-only transport layer for all storage traffic (rejects
-  http endpoints and http redirects, forces certificate checks, SSRF guard).
-* Security: AES-256-GCM authenticated encryption for secrets, with
-  automatic migration of 1.0.x values; optional `CMO_ENCRYPTION_KEY`.
-* Security: PKCE and per-user state for OAuth; HTTPS-only redirect URI;
-  error messages no longer passed through URLs; strict validation of bucket,
-  region, tenant, folder and endpoint fields; secrets no longer altered by
-  text sanitising; inline JavaScript removed from the settings screens.
-* New: every upload is verified from its public HTTPS link before it is
-  served; local copies are deleted only after verification.
-* New: automatic fallback to the local copy for broken cloud files, hourly
-  health check with self-repair, retry of failed uploads, activity log.
-* New: Health & Repair tab with library status, batch offload/move, check &
-  repair, copy back, and Media Library bulk actions for the same.
-* New: safe moves between providers (copy, verify, switch, then delete).
-* New: post content rewriting for old upload URLs; S3 destination folder and
-  CDN/custom public URL; "Test Connection" does a full upload-and-load test.
-* Fix: Dropbox links in the current `/scl/fi/...&dl=0` format served an
-  HTML preview page instead of the image.
-* Fix: Google Drive uploads over 5 MB failed (now resumable uploads); files
-  were left private if sharing failed.
-* Fix: S3 uploads failed with a signature error for file names containing
-  spaces or non-ASCII characters; bucket names with dots failed TLS.
-* Fix: re-offloading after a failed upload could delete files the site was
-  still using (rollback now spares objects the old record references).
-* Fix: edited images, regenerated thumbnails, `-scaled` originals, custom
-  array sizes and PDF previews resolved to broken URLs for Drive, Dropbox
-  and OneDrive.
-* Fix: OneDrive account e-mail was never shown (missing User.Read scope);
-  upload sessions are cancelled on failure; tenant is URL-encoded.
-* Fix: large files no longer loaded fully into memory (chunked uploads for
-  every provider).
-* Fix: the bulk action notice referred to an error log that was never
-  written; failures are now in the activity log.
-* Requirements: PHP 7.4+ and WordPress 5.5+.
+* HTTPS-only connections with forced certificate checks; http endpoints refused.
+* Every upload checked from its public HTTPS link; local copies deleted only after the check.
+* Automatic fallback to the local copy, hourly self-repair, retry of failed uploads, activity log.
+* Health & Repair screen and matching bulk actions; safe moves between providers.
+* AES-256-GCM encryption for stored keys; PKCE sign-in.
+* Fixes: Dropbox links that showed a preview page, Google Drive uploads over 5 MB, S3 file names with spaces, large files loaded into memory.
+* Requires PHP 7.4 and WordPress 5.5.
 
 = 1.0.0 =
-* Initial release: Amazon S3 (and S3-compatible), Google Drive, Dropbox,
-  and OneDrive support.
+* First release: Amazon S3 (and S3-compatible), Google Drive, Dropbox and OneDrive.
+
+== Upgrade Notice ==
+
+= 1.2.0 =
+Security fix for sites using "Delete the local copy": files with the same name could overwrite each other in the cloud. Update recommended.

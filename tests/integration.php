@@ -260,6 +260,9 @@ check( false !== strpos( $content, 'https://media-bucket.s3.us-east-1.amazonaws.
 $content = apply_filters( 'the_content', '<p><a href="http://example.test/wp-content/uploads/' . $main_rel . '">file</a></p>' );
 check( false !== strpos( $content, 'https://media-bucket' ), 'http:// upload links in content are rewritten too' );
 
+$hints = apply_filters( 'wp_resource_hints', array(), 'preconnect' );
+check( in_array( array( 'href' => 'https://media-bucket.s3.us-east-1.amazonaws.com' ), $hints, true ), 'pages preconnect to the media host' );
+
 /* ------------------------------------------------------------------------ */
 section( 'Files with the same name never overwrite each other' );
 

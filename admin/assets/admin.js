@@ -57,13 +57,13 @@
 					json = null;
 				}
 				if ( ! json || typeof json !== 'object' ) {
-					return { success: false, data: { message: i18n( 'requestError', 'The request failed.' ) } };
+					return { success: false, data: { message: i18n( 'requestError', 'The request failed. Check your connection and try again.' ) } };
 				}
 				json.data = json.data || {};
 				return json;
 			} )
 			.catch( function () {
-				return { success: false, data: { message: i18n( 'requestError', 'The request failed.' ) } };
+				return { success: false, data: { message: i18n( 'requestError', 'The request failed. Check your connection and try again.' ) } };
 			} );
 	}
 
@@ -141,6 +141,27 @@
 			};
 			form.addEventListener( 'input', mark );
 			form.addEventListener( 'change', mark );
+		} );
+	}
+
+	/**
+	 * Connecting uses the saved app credentials, so unsaved edits would be
+	 * ignored silently. Ask the user to save first.
+	 */
+	function setupConnectGuard() {
+		document.querySelectorAll( '.cmo-connect-link' ).forEach( function ( link ) {
+			link.addEventListener( 'click', function ( event ) {
+				var form = link.closest( 'form' );
+				if ( ! form || ! form.getAttribute( 'data-cmo-dirty' ) ) {
+					return;
+				}
+				event.preventDefault();
+				var resultEl = link.parentElement.querySelector( '.cmo-test-result' );
+				if ( resultEl ) {
+					resultEl.textContent = i18n( 'saveFirstConnect', 'Save your changes first.' );
+					resultEl.className = 'cmo-test-result is-error';
+				}
+			} );
 		} );
 	}
 
@@ -266,7 +287,7 @@
 					}
 					ajax( { action: 'cmo_tools_batch', task: task, cursor: cursor } ).then( function ( json ) {
 						if ( ! json.success ) {
-							addMessage( json.data.message || i18n( 'requestError', 'The request failed.' ) );
+							addMessage( json.data.message || i18n( 'requestError', 'The request failed. Check your connection and try again.' ) );
 							finish( i18n( 'stopped', 'Stopped.' ) );
 							return;
 						}
@@ -301,6 +322,7 @@
 		setupCopyButtons();
 		setupConfirmLinks();
 		setupChangeTracking();
+		setupConnectGuard();
 		setupTestConnection();
 		setupTasks();
 	} );

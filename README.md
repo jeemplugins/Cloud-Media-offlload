@@ -1,0 +1,35 @@
+# Loom Cloud Media Offload
+
+A WordPress plugin that moves your Media Library to Amazon S3 (and S3-compatible storage such as Cloudflare R2, DigitalOcean Spaces, Backblaze B2 and MinIO), Google Drive, Dropbox or OneDrive, without ever showing a broken image.
+
+- **HTTPS only.** Every connection, redirect and file address.
+- **Checked before it is used.** Each file is loaded from its public link before the site switches to it.
+- **Self-repairing.** Broken links fall back to the local copy and are fixed by an hourly check.
+- **Safe moves.** Switching provider copies, checks, switches, then deletes the old copy.
+
+Author: **Jassim Mohammad** · Plugin page: [jeemplugins.com/loom-cloud-media-offload](https://jeemplugins.com/loom-cloud-media-offload) · Support: loomcloud.media@jeemplugins.com · Author contact: jassim.mohammad@jeemplugins.com
+
+## Documentation
+
+- [User guide](docs/user-guide.md): installation, connecting each provider, offloading, repair, switching providers, troubleshooting and FAQ.
+- [readme.txt](readme.txt): the WordPress.org listing.
+- [Security audit](docs/security-audit.md) and [design audit](reviews/audit-as-design-eng.md).
+- [Keyword clusters](docs/seo/keyword-clusters.md) and [technical SEO notes](docs/seo/technical-seo-audit.md).
+
+## Requirements
+
+WordPress 5.5+, PHP 7.4+ with OpenSSL (AES-256-GCM), HTTPS on the site.
+
+## Development
+
+```
+php tests/integration.php /path/to/disposable/wordpress
+```
+
+The suite runs against a real WordPress install with S3 and Dropbox simulated through `pre_http_request`. It changes settings and creates and deletes media, so never point it at a live site. The plugin folder must be installed as `wp-content/plugins/loom-cloud-media-offload`.
+
+Files in `.distignore` (tests and repository files) are left out of release zips.
+
+## License
+
+GPL v2 or later.

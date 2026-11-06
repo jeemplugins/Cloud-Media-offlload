@@ -61,6 +61,7 @@ final class CMO_Media_Offload {
 		add_filter( 'wp_calculate_image_srcset', array( $this, 'filter_image_srcset' ), 99, 5 );
 		add_action( 'delete_attachment', array( $this, 'on_attachment_deleted' ) );
 		add_filter( 'wp_unique_filename', array( $this, 'unique_filename' ), 10, 4 );
+		add_filter( 'wp_resource_hints', array( $this, 'resource_hints' ), 10, 2 );
 
 		$content_filters = (array) apply_filters( 'cmo_content_filters', array( 'the_content', 'the_excerpt', 'widget_text_content', 'widget_block_content' ) );
 		foreach ( $content_filters as $filter ) {
@@ -702,6 +703,56 @@ final class CMO_Media_Offload {
 		return false;
 	}
 
+	/**
+	 * Hosts the browser must reach to load offloaded media for a provider.
+	 *
+	 * @param string $provider
+	 * @return string[] https:// origins.
+	 */
+	public static function media_origins( $provider ) {
+		switch ( $provider ) {
+			case 's3':
+				$store = CMO_Settings::get_provider( 's3' );
+				if ( is_wp_error( $store ) ) {
+					return array();
+				}
+				$url = $store->get_public_url( '', 'x' );
+				break;
+			case 'dropbox':
+				return array( 'https://www.dropbox.com', 'https://dl.dropboxusercontent.com' );
+			case 'google_drive':
+				return array( 'https://drive.google.com', 'https://drive.usercontent.google.com' );
+			case 'onedrive':
+				return array( 'https://api.onedrive.com' );
+			default:
+				return array();
+		}
+		$parts = wp_parse_url( (string) $url );
+		return empty( $parts['host'] ) ? array() : array( 'https://' . $parts['host'] . ( isset( $parts['port'] ) ? ':' . (int) $parts['port'] : '' ) );
+	}
+
+	/**
+	 * Lets browsers open the connection to the media host early, which
+	 * shortens the time to the largest image (LCP) on pages that use it.
+	 *
+	 * @param array  $urls
+	 * @param string $relation
+	 * @return array
+	 */
+	public function resource_hints( $urls, $relation ) {
+		if ( 'preconnect' !== $relation || is_admin() ) {
+			return $urls;
+		}
+		$settings = CMO_Settings::get_settings();
+		if ( '' === $settings['active_provider'] || ! CMO_Settings::is_connected( $settings['active_provider'] ) ) {
+			return $urls;
+		}
+		foreach ( self::media_origins( $settings['active_provider'] ) as $origin ) {
+			$urls[] = array( 'href' => $origin );
+		}
+		return $urls;
+	}
+
 	/* ---------------------------------------------------------------------
 	 * Serving URLs
 	 * ------------------------------------------------------------------- */
@@ -957,8 +1008,8 @@ final class CMO_Media_Offload {
 	 */
 	public function add_bulk_actions( $actions ) {
 		$actions['cmo_offload'] = __( 'Offload to cloud storage', 'loom-cloud-media-offload' );
-		$actions['cmo_repair']  = __( 'Verify & repair cloud copies', 'loom-cloud-media-offload' );
-		$actions['cmo_restore'] = __( 'Copy cloud files back to this server', 'loom-cloud-media-offload' );
+		$actions['cmo_repair']  = __( 'Check and repair cloud files', 'loom-cloud-media-offload' );
+		$actions['cmo_restore'] = __( 'Copy files back to this server', 'loom-cloud-media-offload' );
 		return $actions;
 	}
 

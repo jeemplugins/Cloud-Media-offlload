@@ -45,7 +45,7 @@ $cmo_tasks = array(
 	'repair'  => array(
 		'title'    => __( 'Check and repair cloud files', 'loom-cloud-media-offload' ),
 		'text'     => __( 'Loads every cloud file from its public link over HTTPS. Broken links are re-shared, re-uploaded from this server, or copied back here so visitors never see a missing image.', 'loom-cloud-media-offload' ),
-		'button'   => __( 'Check & repair now', 'loom-cloud-media-offload' ),
+		'button'   => __( 'Check and repair now', 'loom-cloud-media-offload' ),
 		'total'    => $cmo_stats['offloaded'],
 		'primary'  => true,
 		'disabled' => 0 === $cmo_stats['offloaded'],
@@ -86,7 +86,7 @@ $cmo_tasks = array(
 <?php if ( empty( $settings['auto_repair'] ) ) : ?>
 	<div class="cmo-status-banner is-warning">
 		<span class="dashicons dashicons-warning" aria-hidden="true"></span>
-		<span class="cmo-status-text"><?php esc_html_e( 'Automatic checks are off. Turn them on in the General tab so broken links are found and fixed without you.', 'loom-cloud-media-offload' ); ?></span>
+		<span class="cmo-status-text"><?php esc_html_e( 'Automatic checks are off. Turn them on on the General tab so broken links are found and fixed without you.', 'loom-cloud-media-offload' ); ?></span>
 	</div>
 <?php endif; ?>
 
@@ -98,7 +98,7 @@ $cmo_tasks = array(
 				<p><?php echo esc_html( $cmo_task['text'] ); ?></p>
 			</div>
 			<button type="button"
-				class="button <?php echo $cmo_task['primary'] ? 'button-primary' : ''; ?> cmo-run-task"
+				class="<?php echo esc_attr( $cmo_task['primary'] ? 'button button-primary cmo-run-task' : 'button cmo-run-task' ); ?>"
 				data-cmo-task="<?php echo esc_attr( $cmo_task_key ); ?>"
 				data-cmo-total="<?php echo esc_attr( (string) (int) $cmo_task['total'] ); ?>"
 				<?php disabled( $cmo_task['disabled'] ); ?>>
@@ -114,7 +114,7 @@ $cmo_tasks = array(
 		<button type="button" class="button cmo-stop-task"><?php esc_html_e( 'Stop', 'loom-cloud-media-offload' ); ?></button>
 	</div>
 	<progress class="cmo-progress-bar" max="100" value="0"></progress>
-	<ul class="cmo-progress-messages"></ul>
+	<ul class="cmo-progress-messages" role="log" aria-live="polite"></ul>
 </div>
 
 <div class="cmo-setup-help cmo-log">
@@ -124,7 +124,7 @@ $cmo_tasks = array(
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<?php wp_nonce_field( 'cmo_clear_log' ); ?>
 				<input type="hidden" name="action" value="cmo_clear_log">
-				<button type="submit" class="button-link"><?php esc_html_e( 'Clear log', 'loom-cloud-media-offload' ); ?></button>
+				<button type="submit" class="button-link" data-cmo-confirm="<?php esc_attr_e( 'Clear the activity log? This cannot be undone.', 'loom-cloud-media-offload' ); ?>"><?php esc_html_e( 'Clear log', 'loom-cloud-media-offload' ); ?></button>
 			</form>
 		<?php endif; ?>
 	</div>

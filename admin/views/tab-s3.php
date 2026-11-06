@@ -16,7 +16,7 @@ $cmo_has_secret = '' !== $cmo_s3['secret_key'];
 	<input type="hidden" name="cmo_active_tab" value="s3">
 	<input type="hidden" name="cmo[s3][form]" value="1">
 
-	<h2 class="cmo-panel-title"><?php esc_html_e( 'Amazon S3', 'loom-cloud-media-offload' ); ?></h2>
+	<h2 class="cmo-panel-title"><?php echo esc_html( CMO_Settings::label( 's3' ) ); ?></h2>
 	<p class="cmo-panel-intro"><?php esc_html_e( 'Works with Amazon S3 and S3-compatible services (Cloudflare R2, DigitalOcean Spaces, Backblaze B2, MinIO). This is the recommended provider for production sites, since it serves files with predictable, permanent URLs.', 'loom-cloud-media-offload' ); ?></p>
 
 	<div class="cmo-field-row">
