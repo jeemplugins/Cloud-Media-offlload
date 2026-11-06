@@ -1,17 +1,21 @@
-/* Cloud Media Offload - admin screen styles */
+/* Loom Cloud Media Offload - admin screen styles */
 
 /* Shared values, matching the WordPress admin palette. */
 .cmo-wrap,
 .cmo-badge {
-	--cmo-accent: #2271b1;
+	/* Follows the user's admin colour scheme (WordPress 5.7+), else core blue. */
+	--cmo-accent: var(--wp-admin-theme-color, #2271b1);
 	--cmo-accent-soft: #f0f6fc;
 	--cmo-text: #1d2327;
 	--cmo-text-muted: #646970;
 	--cmo-text-body: #3c434a;
+	--cmo-text-secondary: #50575e;
 	--cmo-border: #dcdcde;
 	--cmo-border-soft: #f0f0f1;
 	--cmo-surface: #fff;
 	--cmo-surface-muted: #f6f7f7;
+	--cmo-surface-subtle: #f9f9f9;
+	--cmo-border-subtle: #e0e0e0;
 	--cmo-success: #00762c;
 	--cmo-success-dot: #00a32a;
 	--cmo-success-soft: #edfaef;
@@ -23,6 +27,14 @@
 	--cmo-off: #c3c4c7;
 	--cmo-radius: 8px;
 	--cmo-radius-sm: 6px;
+	--cmo-transition: 0.15s ease;
+}
+
+@supports (background: color-mix(in srgb, red 50%, white)) {
+	.cmo-wrap,
+	.cmo-badge {
+		--cmo-accent-soft: color-mix(in srgb, var(--cmo-accent) 8%, #fff);
+	}
 }
 
 .cmo-wrap {
@@ -109,7 +121,7 @@
 	padding: 14px 16px;
 	text-decoration: none;
 	color: var(--cmo-text);
-	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+	transition: border-color var(--cmo-transition), box-shadow var(--cmo-transition);
 }
 
 .cmo-overview-card:hover,
@@ -197,7 +209,8 @@
 	text-decoration: none;
 	font-weight: 500;
 	font-size: 14px;
-	color: #50575e;
+	color: var(--cmo-text-secondary);
+	transition: color var(--cmo-transition);
 	border: 1px solid transparent;
 	border-bottom: none;
 	border-radius: 6px 6px 0 0;
@@ -283,10 +296,10 @@
 
 .cmo-advanced {
 	margin: 4px 0 24px;
-	border: 1px solid #e0e0e0;
+	border: 1px solid var(--cmo-border-subtle);
 	border-radius: var(--cmo-radius-sm);
 	padding: 4px 16px;
-	background: #f9f9f9;
+	background: var(--cmo-surface-subtle);
 }
 
 .cmo-advanced summary {
@@ -319,6 +332,19 @@
 	border-radius: var(--cmo-radius-sm);
 	padding: 12px 14px;
 	cursor: pointer;
+}
+
+.cmo-radio-card {
+	transition: border-color var(--cmo-transition), background-color var(--cmo-transition);
+}
+
+.cmo-radio-card:hover {
+	border-color: var(--cmo-accent);
+}
+
+.cmo-radio-card:has(input:focus-visible) {
+	outline: 2px solid var(--cmo-accent);
+	outline-offset: 2px;
 }
 
 .cmo-radio-card:has(input:checked) {
@@ -448,10 +474,15 @@
 	color: var(--cmo-text-muted);
 }
 
-.cmo-badge-cloud,
-.cmo-badge-info {
+.cmo-badge-cloud {
 	background: var(--cmo-accent-soft);
 	color: var(--cmo-accent);
+}
+
+/* Activity log "Done" entries. */
+.cmo-badge-info {
+	background: var(--cmo-success-soft);
+	color: var(--cmo-success);
 }
 
 .cmo-badge-warning {
@@ -483,6 +514,7 @@
 }
 
 .cmo-stat-value {
+	font-variant-numeric: tabular-nums;
 	font-size: 22px;
 	font-weight: 600;
 	line-height: 1.2;
@@ -668,5 +700,13 @@
 	.cmo-copy-input {
 		flex-direction: column;
 		align-items: stretch;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cmo-wrap *,
+	.cmo-wrap *::before,
+	.cmo-wrap *::after {
+		transition: none !important;
 	}
 }

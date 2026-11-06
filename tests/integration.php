@@ -9,7 +9,7 @@
  *   php tests/integration.php /path/to/wordpress
  *
  * The plugin must be installed in that site as
- * wp-content/plugins/cloud-media-offload.
+ * wp-content/plugins/loom-cloud-media-offload.
  */
 
 if ( PHP_SAPI !== 'cli' || empty( $argv[1] ) ) {
@@ -62,8 +62,8 @@ function make_image( $name, $width = 1200, $height = 800 ) {
 	return $id;
 }
 
-if ( ! is_plugin_active( 'cloud-media-offload/cloud-media-offload.php' ) ) {
-	$activated = activate_plugin( 'cloud-media-offload/cloud-media-offload.php' );
+if ( ! is_plugin_active( 'loom-cloud-media-offload/loom-cloud-media-offload.php' ) ) {
+	$activated = activate_plugin( 'loom-cloud-media-offload/loom-cloud-media-offload.php' );
 	if ( is_wp_error( $activated ) ) {
 		echo 'Activation failed: ' . $activated->get_error_message() . "\n";
 		exit( 1 );
@@ -259,6 +259,38 @@ $content   = apply_filters( 'the_content', '<p><img src="' . $old_local . '" alt
 check( false !== strpos( $content, 'https://media-bucket.s3.us-east-1.amazonaws.com/' . $main_rel ) && false === strpos( $content, $old_local ), 'old post content is rewritten to the cloud URL' );
 $content = apply_filters( 'the_content', '<p><a href="http://example.test/wp-content/uploads/' . $main_rel . '">file</a></p>' );
 check( false !== strpos( $content, 'https://media-bucket' ), 'http:// upload links in content are rewritten too' );
+
+/* ------------------------------------------------------------------------ */
+section( 'Files with the same name never overwrite each other' );
+
+$first       = make_image( 'logo.jpg', 300, 200 );
+$first_rel   = $media->main_rel( $first );
+$first_url   = wp_get_attachment_url( $first );
+$keys_before = $cloud->list_keys( 's3' );
+check( ! is_file( get_attached_file( $first ) ), 'first logo.jpg is offloaded and its local copy removed' );
+$second     = make_image( 'logo.jpg', 300, 200 );
+$second_rel = $media->main_rel( $second );
+check( $second_rel !== $first_rel, 'a second logo.jpg in the same month gets its own name (' . $second_rel . ')' );
+check( wp_get_attachment_url( $first ) === $first_url && in_array( $first_rel, $cloud->list_keys( 's3' ), true ), 'the first file is untouched in the cloud' );
+wp_delete_attachment( $second, true );
+check( in_array( $first_rel, $cloud->list_keys( 's3' ), true ), 'deleting the second attachment leaves the first file in the cloud' );
+
+// Even if a path collision reaches the plugin some other way, it refuses to overwrite.
+$intruder = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/jpeg',
+		'post_title'     => 'intruder',
+		'post_status'    => 'inherit',
+	),
+	$first_rel
+);
+file_put_contents( $media->local_path( $first_rel ), 'not the real logo' );
+$result = $media->offload_attachment( $intruder );
+check( is_wp_error( $result ) && 'cmo_path_conflict' === $result->get_error_code(), 'an upload to a path owned by another attachment is refused' );
+wp_delete_file( $media->local_path( $first_rel ) );
+wp_delete_attachment( $intruder, true );
+check( in_array( $first_rel, $cloud->list_keys( 's3' ), true ), 'deleting an attachment never deletes a cloud file another attachment uses' );
+wp_delete_attachment( $first, true );
 
 /* ------------------------------------------------------------------------ */
 section( 'A broken cloud link falls back to the local copy and is repaired' );

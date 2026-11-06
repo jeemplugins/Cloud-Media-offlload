@@ -29,6 +29,8 @@ final class CMO_Encryption {
 		$material = ( defined( 'CMO_ENCRYPTION_KEY' ) && '' !== (string) CMO_ENCRYPTION_KEY )
 			? (string) CMO_ENCRYPTION_KEY
 			: wp_salt( 'auth' );
+		// The context label predates the rename; changing it would make every
+		// saved secret unreadable.
 		return hash_hkdf( 'sha256', $material, 32, 'cloud-media-offload/settings/v2' );
 	}
 

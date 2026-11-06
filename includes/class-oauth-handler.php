@@ -30,7 +30,7 @@ final class CMO_OAuth_Handler {
 
 	private function check_access() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to do this.', 'cloud-media-offload' ), 403 );
+			wp_die( esc_html__( 'You do not have permission to do this.', 'loom-cloud-media-offload' ), 403 );
 		}
 	}
 
@@ -55,14 +55,14 @@ final class CMO_OAuth_Handler {
 		$this->check_access();
 		$provider = isset( $_GET['provider'] ) ? sanitize_key( wp_unslash( $_GET['provider'] ) ) : '';
 		if ( ! CMO_Settings::is_oauth_provider( $provider ) ) {
-			wp_die( esc_html__( 'Unknown storage provider.', 'cloud-media-offload' ), 400 );
+			wp_die( esc_html__( 'Unknown storage provider.', 'loom-cloud-media-offload' ), 400 );
 		}
 		check_admin_referer( 'cmo_oauth_connect_' . $provider );
 
 		$settings = CMO_Settings::get_settings();
 		$id_field = 'dropbox' === $provider ? 'app_key' : 'client_id';
 		if ( '' === $settings[ $provider ][ $id_field ] ) {
-			CMO_Admin_Page::add_notice( 'error', __( 'Save the app credentials before connecting.', 'cloud-media-offload' ) );
+			CMO_Admin_Page::add_notice( 'error', __( 'Save the app credentials before connecting.', 'loom-cloud-media-offload' ) );
 			$this->redirect_to_settings( $provider );
 		}
 
@@ -133,35 +133,35 @@ final class CMO_OAuth_Handler {
 		$state     = isset( $parts[1] ) ? $parts[1] : '';
 
 		if ( ! CMO_Settings::is_oauth_provider( $provider ) ) {
-			wp_die( esc_html__( 'Unknown storage provider.', 'cloud-media-offload' ), 400 );
+			wp_die( esc_html__( 'Unknown storage provider.', 'loom-cloud-media-offload' ), 400 );
 		}
 
 		$stored = get_transient( self::state_key( $provider ) );
 		delete_transient( self::state_key( $provider ) );
 
 		if ( '' === $state || ! is_array( $stored ) || empty( $stored['state'] ) || ! hash_equals( $stored['state'], $state ) ) {
-			wp_die( esc_html__( 'Invalid or expired authorization request. Please try connecting again.', 'cloud-media-offload' ), 400 );
+			wp_die( esc_html__( 'Invalid or expired authorization request. Please try connecting again.', 'loom-cloud-media-offload' ), 400 );
 		}
 
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- state verified above.
 		if ( isset( $_GET['error'] ) ) {
 			$reason = isset( $_GET['error_description'] ) ? wp_unslash( $_GET['error_description'] ) : wp_unslash( $_GET['error'] );
 			/* translators: %s: error message from the storage provider */
-			CMO_Admin_Page::add_notice( 'error', sprintf( __( 'Connection failed: %s', 'cloud-media-offload' ), sanitize_text_field( $reason ) ) );
+			CMO_Admin_Page::add_notice( 'error', sprintf( __( 'Connection failed: %s', 'loom-cloud-media-offload' ), sanitize_text_field( $reason ) ) );
 			$this->redirect_to_settings( $provider );
 		}
 
 		$code = isset( $_GET['code'] ) ? sanitize_text_field( wp_unslash( $_GET['code'] ) ) : '';
 		// phpcs:enable
 		if ( '' === $code ) {
-			CMO_Admin_Page::add_notice( 'error', __( 'Connection failed: the provider did not return an authorization code.', 'cloud-media-offload' ) );
+			CMO_Admin_Page::add_notice( 'error', __( 'Connection failed: the provider did not return an authorization code.', 'loom-cloud-media-offload' ) );
 			$this->redirect_to_settings( $provider );
 		}
 
 		$token = $this->exchange_code( $provider, $code, $stored['verifier'] );
 		if ( is_wp_error( $token ) ) {
 			/* translators: %s: error message from the storage provider */
-			CMO_Admin_Page::add_notice( 'error', sprintf( __( 'Connection failed: %s', 'cloud-media-offload' ), $token->get_error_message() ) );
+			CMO_Admin_Page::add_notice( 'error', sprintf( __( 'Connection failed: %s', 'loom-cloud-media-offload' ), $token->get_error_message() ) );
 			$this->redirect_to_settings( $provider );
 		}
 
@@ -173,9 +173,9 @@ final class CMO_OAuth_Handler {
 		CMO_Logger::log(
 			'info',
 			/* translators: %s: provider name */
-			sprintf( __( 'Connected to %s.', 'cloud-media-offload' ), CMO_Settings::label( $provider ) )
+			sprintf( __( 'Connected to %s.', 'loom-cloud-media-offload' ), CMO_Settings::label( $provider ) )
 		);
-		CMO_Admin_Page::add_notice( 'success', __( 'Connected successfully. Use "Test connection" to confirm files load over HTTPS.', 'cloud-media-offload' ) );
+		CMO_Admin_Page::add_notice( 'success', __( 'Connected successfully. Use "Test connection" to confirm files load over HTTPS.', 'loom-cloud-media-offload' ) );
 		$this->redirect_to_settings( $provider );
 	}
 
@@ -247,7 +247,7 @@ final class CMO_OAuth_Handler {
 		);
 		$data     = CMO_Http::json( $response );
 		if ( ! CMO_Http::is_success( $response ) || empty( $data['access_token'] ) ) {
-			return CMO_Http::error( 'cmo_token_exchange_failed', __( 'Completing the authorization', 'cloud-media-offload' ), $response );
+			return CMO_Http::error( 'cmo_token_exchange_failed', __( 'Completing the authorization', 'loom-cloud-media-offload' ), $response );
 		}
 
 		return array(
@@ -261,11 +261,11 @@ final class CMO_OAuth_Handler {
 		$this->check_access();
 		$provider = isset( $_GET['provider'] ) ? sanitize_key( wp_unslash( $_GET['provider'] ) ) : '';
 		if ( ! CMO_Settings::is_oauth_provider( $provider ) ) {
-			wp_die( esc_html__( 'Unknown storage provider.', 'cloud-media-offload' ), 400 );
+			wp_die( esc_html__( 'Unknown storage provider.', 'loom-cloud-media-offload' ), 400 );
 		}
 		check_admin_referer( 'cmo_oauth_disconnect_' . $provider );
 		CMO_Settings::clear_provider_token( $provider );
-		CMO_Admin_Page::add_notice( 'info', __( 'Disconnected. Files already offloaded keep their links, but they can no longer be repaired or moved until you reconnect.', 'cloud-media-offload' ) );
+		CMO_Admin_Page::add_notice( 'info', __( 'Disconnected. Files already offloaded keep their links, but they can no longer be repaired or moved until you reconnect.', 'loom-cloud-media-offload' ) );
 		$this->redirect_to_settings( $provider );
 	}
 

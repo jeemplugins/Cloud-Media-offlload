@@ -43,7 +43,7 @@ final class CMO_Logger {
 
 		if ( 'info' !== $level && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			error_log( sprintf( '[Cloud Media Offload] %s: %s%s', $level, $message, $attachment_id ? ' (attachment #' . (int) $attachment_id . ')' : '' ) );
+			error_log( sprintf( '[Loom Cloud Media Offload] %s: %s%s', $level, $message, $attachment_id ? ' (attachment #' . (int) $attachment_id . ')' : '' ) );
 		}
 	}
 

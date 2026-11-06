@@ -29,7 +29,7 @@ final class CMO_Plugin {
 	}
 
 	public function init() {
-		load_plugin_textdomain( 'cloud-media-offload', false, dirname( plugin_basename( CMO_PLUGIN_FILE ) ) . '/languages' );
+		load_plugin_textdomain( 'loom-cloud-media-offload', false, dirname( plugin_basename( CMO_PLUGIN_FILE ) ) . '/languages' );
 
 		new CMO_OAuth_Handler();
 		CMO_Media_Offload::instance()->register();
@@ -57,11 +57,11 @@ final class CMO_Plugin {
 				esc_html(
 					sprintf(
 						/* translators: %s: minimum PHP version */
-						__( 'Cloud Media Offload requires PHP %s or higher with the OpenSSL extension (AES-256-GCM). Please ask your host to upgrade PHP, then reactivate the plugin.', 'cloud-media-offload' ),
+						__( 'Loom Cloud Media Offload requires PHP %s or higher with the OpenSSL extension (AES-256-GCM). Please ask your host to upgrade PHP, then reactivate the plugin.', 'loom-cloud-media-offload' ),
 						CMO_MIN_PHP
 					)
 				),
-				esc_html__( 'Plugin Activation Error', 'cloud-media-offload' ),
+				esc_html__( 'Plugin Activation Error', 'loom-cloud-media-offload' ),
 				array( 'back_link' => true )
 			);
 		}

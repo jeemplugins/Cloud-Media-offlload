@@ -27,7 +27,7 @@ final class CMO_Provider_OneDrive extends CMO_OAuth_Provider {
 	}
 
 	public function get_display_name() {
-		return __( 'OneDrive', 'cloud-media-offload' );
+		return __( 'OneDrive', 'loom-cloud-media-offload' );
 	}
 
 	protected function token_endpoint() {
@@ -63,7 +63,7 @@ final class CMO_Provider_OneDrive extends CMO_OAuth_Provider {
 		);
 		$data    = CMO_Http::json( $session );
 		if ( ! CMO_Http::is_success( $session ) || empty( $data['uploadUrl'] ) ) {
-			return CMO_Http::error( 'cmo_onedrive_session_failed', __( 'Starting the OneDrive upload session', 'cloud-media-offload' ), $session );
+			return CMO_Http::error( 'cmo_onedrive_session_failed', __( 'Starting the OneDrive upload session', 'loom-cloud-media-offload' ), $session );
 		}
 
 		$item = $this->upload_chunks( $data['uploadUrl'], $local_path, $size );
@@ -94,7 +94,7 @@ final class CMO_Provider_OneDrive extends CMO_OAuth_Provider {
 	private function upload_chunks( $upload_url, $local_path, $size ) {
 		$handle = fopen( $local_path, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 		if ( false === $handle ) {
-			return new WP_Error( 'cmo_read_failed', __( 'Could not open local file for reading.', 'cloud-media-offload' ) );
+			return new WP_Error( 'cmo_read_failed', __( 'Could not open local file for reading.', 'loom-cloud-media-offload' ) );
 		}
 
 		$item   = array();
@@ -104,7 +104,7 @@ final class CMO_Provider_OneDrive extends CMO_OAuth_Provider {
 			$chunk = fread( $handle, (int) min( self::CHUNK_SIZE, $size - $offset ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread
 			if ( false === $chunk || '' === $chunk ) {
 				fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
-				return new WP_Error( 'cmo_read_failed', __( 'Could not read local file.', 'cloud-media-offload' ) );
+				return new WP_Error( 'cmo_read_failed', __( 'Could not read local file.', 'loom-cloud-media-offload' ) );
 			}
 
 			$response = CMO_Http::request(
@@ -121,7 +121,7 @@ final class CMO_Provider_OneDrive extends CMO_OAuth_Provider {
 			);
 			if ( ! CMO_Http::is_success( $response ) ) {
 				fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
-				return CMO_Http::error( 'cmo_onedrive_upload_failed', __( 'OneDrive upload', 'cloud-media-offload' ), $response );
+				return CMO_Http::error( 'cmo_onedrive_upload_failed', __( 'OneDrive upload', 'loom-cloud-media-offload' ), $response );
 			}
 			if ( in_array( (int) wp_remote_retrieve_response_code( $response ), array( 200, 201 ), true ) ) {
 				$item = CMO_Http::json( $response );
@@ -132,7 +132,7 @@ final class CMO_Provider_OneDrive extends CMO_OAuth_Provider {
 		fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 
 		if ( empty( $item['id'] ) ) {
-			return new WP_Error( 'cmo_onedrive_upload_failed', __( 'OneDrive upload did not return a file ID.', 'cloud-media-offload' ) );
+			return new WP_Error( 'cmo_onedrive_upload_failed', __( 'OneDrive upload did not return a file ID.', 'loom-cloud-media-offload' ) );
 		}
 		return $item;
 	}
@@ -160,7 +160,7 @@ final class CMO_Provider_OneDrive extends CMO_OAuth_Provider {
 		);
 		$body     = CMO_Http::json( $response );
 		if ( ! CMO_Http::is_success( $response ) || empty( $body['link']['webUrl'] ) ) {
-			return CMO_Http::error( 'cmo_onedrive_share_failed', __( 'Creating the OneDrive sharing link', 'cloud-media-offload' ), $response );
+			return CMO_Http::error( 'cmo_onedrive_share_failed', __( 'Creating the OneDrive sharing link', 'loom-cloud-media-offload' ), $response );
 		}
 		return self::to_direct_link( $body['link']['webUrl'] );
 	}
@@ -196,7 +196,7 @@ final class CMO_Provider_OneDrive extends CMO_OAuth_Provider {
 			self::GRAPH . '/me/drive/items/' . rawurlencode( (string) $id ) . '/content',
 			$this->with_auth( array() ),
 			$local_path,
-			__( 'OneDrive download', 'cloud-media-offload' )
+			__( 'OneDrive download', 'loom-cloud-media-offload' )
 		);
 	}
 
@@ -219,7 +219,7 @@ final class CMO_Provider_OneDrive extends CMO_OAuth_Provider {
 	public function test_connection() {
 		$response = $this->api( self::GRAPH . '/me/drive' );
 		if ( ! CMO_Http::is_success( $response ) ) {
-			return CMO_Http::error( 'cmo_onedrive_auth_failed', __( 'Verifying the OneDrive connection', 'cloud-media-offload' ), $response );
+			return CMO_Http::error( 'cmo_onedrive_auth_failed', __( 'Verifying the OneDrive connection', 'loom-cloud-media-offload' ), $response );
 		}
 		return true;
 	}

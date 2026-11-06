@@ -81,7 +81,7 @@ final class CMO_Http {
 			if ( ! self::is_https( $url ) ) {
 				return new WP_Error(
 					'cmo_insecure_url',
-					__( 'Refused to connect: storage connections must use HTTPS.', 'cloud-media-offload' )
+					__( 'Refused to connect: storage connections must use HTTPS.', 'loom-cloud-media-offload' )
 				);
 			}
 
@@ -169,10 +169,10 @@ final class CMO_Http {
 			$code_slug,
 			sprintf(
 				/* translators: 1: operation, e.g. "S3 upload", 2: HTTP status code, 3: reason given by the provider */
-				__( '%1$s failed (HTTP %2$d): %3$s', 'cloud-media-offload' ),
+				__( '%1$s failed (HTTP %2$d): %3$s', 'loom-cloud-media-offload' ),
 				$what,
 				$status,
-				'' !== $reason ? $reason : __( 'no details were returned', 'cloud-media-offload' )
+				'' !== $reason ? $reason : __( 'no details were returned', 'loom-cloud-media-offload' )
 			),
 			array( 'status' => $status )
 		);

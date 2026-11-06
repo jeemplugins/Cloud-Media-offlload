@@ -24,7 +24,7 @@ final class CMO_Provider_Google_Drive extends CMO_OAuth_Provider {
 	}
 
 	public function get_display_name() {
-		return __( 'Google Drive', 'cloud-media-offload' );
+		return __( 'Google Drive', 'loom-cloud-media-offload' );
 	}
 
 	protected function token_endpoint() {
@@ -71,7 +71,7 @@ final class CMO_Provider_Google_Drive extends CMO_OAuth_Provider {
 		);
 		$session_url = wp_remote_retrieve_header( $session, 'location' );
 		if ( ! CMO_Http::is_success( $session ) || ! $session_url ) {
-			return CMO_Http::error( 'cmo_gdrive_upload_failed', __( 'Starting the Google Drive upload', 'cloud-media-offload' ), $session );
+			return CMO_Http::error( 'cmo_gdrive_upload_failed', __( 'Starting the Google Drive upload', 'loom-cloud-media-offload' ), $session );
 		}
 
 		$item = $this->upload_chunks( (string) $session_url, $local_path, $size );
@@ -102,11 +102,11 @@ final class CMO_Provider_Google_Drive extends CMO_OAuth_Provider {
 	private function upload_chunks( $session_url, $local_path, $size ) {
 		$handle = fopen( $local_path, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 		if ( false === $handle ) {
-			return new WP_Error( 'cmo_read_failed', __( 'Could not open local file for reading.', 'cloud-media-offload' ) );
+			return new WP_Error( 'cmo_read_failed', __( 'Could not open local file for reading.', 'loom-cloud-media-offload' ) );
 		}
 
 		$offset = 0;
-		$result = new WP_Error( 'cmo_gdrive_upload_failed', __( 'Google Drive upload did not return a file ID.', 'cloud-media-offload' ) );
+		$result = new WP_Error( 'cmo_gdrive_upload_failed', __( 'Google Drive upload did not return a file ID.', 'loom-cloud-media-offload' ) );
 
 		do {
 			$chunk = (string) fread( $handle, self::CHUNK_SIZE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread
@@ -132,7 +132,7 @@ final class CMO_Provider_Google_Drive extends CMO_OAuth_Provider {
 				$data   = CMO_Http::json( $response );
 				$result = ! empty( $data['id'] ) ? $data : $result;
 			} else {
-				$result = CMO_Http::error( 'cmo_gdrive_upload_failed', __( 'Google Drive upload', 'cloud-media-offload' ), $response );
+				$result = CMO_Http::error( 'cmo_gdrive_upload_failed', __( 'Google Drive upload', 'loom-cloud-media-offload' ), $response );
 			}
 			break;
 		} while ( $offset < $size );
@@ -160,7 +160,7 @@ final class CMO_Provider_Google_Drive extends CMO_OAuth_Provider {
 			)
 		);
 		if ( ! CMO_Http::is_success( $response ) ) {
-			return CMO_Http::error( 'cmo_gdrive_share_failed', __( 'Sharing the Google Drive file publicly', 'cloud-media-offload' ), $response );
+			return CMO_Http::error( 'cmo_gdrive_share_failed', __( 'Sharing the Google Drive file publicly', 'loom-cloud-media-offload' ), $response );
 		}
 		return true;
 	}
@@ -174,7 +174,7 @@ final class CMO_Provider_Google_Drive extends CMO_OAuth_Provider {
 			self::API . '/' . rawurlencode( (string) $id ) . '?alt=media&supportsAllDrives=true',
 			$this->with_auth( array() ),
 			$local_path,
-			__( 'Google Drive download', 'cloud-media-offload' )
+			__( 'Google Drive download', 'loom-cloud-media-offload' )
 		);
 	}
 
@@ -198,7 +198,7 @@ final class CMO_Provider_Google_Drive extends CMO_OAuth_Provider {
 	public function test_connection() {
 		$response = $this->api( 'https://www.googleapis.com/drive/v3/about?fields=user' );
 		if ( ! CMO_Http::is_success( $response ) ) {
-			return CMO_Http::error( 'cmo_gdrive_auth_failed', __( 'Verifying the Google Drive connection', 'cloud-media-offload' ), $response );
+			return CMO_Http::error( 'cmo_gdrive_auth_failed', __( 'Verifying the Google Drive connection', 'loom-cloud-media-offload' ), $response );
 		}
 		return true;
 	}

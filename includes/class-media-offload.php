@@ -60,6 +60,7 @@ final class CMO_Media_Offload {
 		add_filter( 'image_downsize', array( $this, 'filter_image_downsize' ), 10, 3 );
 		add_filter( 'wp_calculate_image_srcset', array( $this, 'filter_image_srcset' ), 99, 5 );
 		add_action( 'delete_attachment', array( $this, 'on_attachment_deleted' ) );
+		add_filter( 'wp_unique_filename', array( $this, 'unique_filename' ), 10, 4 );
 
 		$content_filters = (array) apply_filters( 'cmo_content_filters', array( 'the_content', 'the_excerpt', 'widget_text_content', 'widget_block_content' ) );
 		foreach ( $content_filters as $filter ) {
@@ -237,6 +238,59 @@ final class CMO_Media_Offload {
 		return ! empty( $files );
 	}
 
+	/**
+	 * Attachments, other than $exclude_id, whose offloaded files include $rel.
+	 * Read straight from the database so it is never stale.
+	 *
+	 * @param string $rel
+	 * @param int    $exclude_id
+	 * @return int[]
+	 */
+	public function path_owners( $rel, $exclude_id = 0 ) {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value = %s AND post_id <> %d", self::INDEX_KEY, $rel, (int) $exclude_id ) );
+		return array_map( 'intval', (array) $ids );
+	}
+
+	/**
+	 * WordPress makes upload names unique by looking at the local folder only.
+	 * Once local copies are deleted, a new "logo.png" would get the same path
+	 * (and cloud address) as an offloaded "logo.png" and overwrite it. Count
+	 * offloaded files as taken so the new upload becomes "logo-1.png".
+	 *
+	 * @param string        $filename
+	 * @param string        $ext
+	 * @param string        $dir
+	 * @param callable|null $unique_filename_callback
+	 * @return string
+	 */
+	public function unique_filename( $filename, $ext = '', $dir = '', $unique_filename_callback = null ) {
+		if ( $unique_filename_callback || '' === (string) $dir ) {
+			return $filename;
+		}
+		$base = $this->upload_dir()['basedir'];
+		$dir  = untrailingslashit( str_replace( '\\', '/', (string) $dir ) );
+		if ( $dir !== $base && 0 !== strpos( $dir . '/', $base . '/' ) ) {
+			return $filename;
+		}
+		$rel_dir = CMO_Provider_Base::clean_path( substr( $dir, strlen( $base ) ) );
+		$prefix  = '' === $rel_dir ? '' : $rel_dir . '/';
+
+		$info      = pathinfo( $filename );
+		$name      = $info['filename'];
+		$extension = isset( $info['extension'] ) && '' !== $info['extension'] ? '.' . $info['extension'] : '';
+		$candidate = $filename;
+
+		for ( $number = 1; $number < 10000; $number++ ) {
+			if ( ! $this->path_owners( $prefix . $candidate ) && ! file_exists( $dir . '/' . $candidate ) ) {
+				break;
+			}
+			$candidate = $name . '-' . $number . $extension;
+		}
+		return $candidate;
+	}
+
 	/* ---------------------------------------------------------------------
 	 * Offloading
 	 * ------------------------------------------------------------------- */
@@ -270,17 +324,17 @@ final class CMO_Media_Offload {
 		$target        = (string) $args['provider'];
 
 		if ( '' === $target ) {
-			return new WP_Error( 'cmo_no_provider', __( 'No storage provider is active.', 'cloud-media-offload' ) );
+			return new WP_Error( 'cmo_no_provider', __( 'No storage provider is active.', 'loom-cloud-media-offload' ) );
 		}
 		if ( ! CMO_Settings::is_connected( $target ) ) {
 			return new WP_Error(
 				'cmo_not_connected',
 				/* translators: %s: provider name */
-				sprintf( __( '%s is not connected.', 'cloud-media-offload' ), CMO_Settings::label( $target ) )
+				sprintf( __( '%s is not connected.', 'loom-cloud-media-offload' ), CMO_Settings::label( $target ) )
 			);
 		}
 		if ( ! empty( $this->busy[ $attachment_id ] ) ) {
-			return new WP_Error( 'cmo_busy', __( 'This attachment is already being processed.', 'cloud-media-offload' ) );
+			return new WP_Error( 'cmo_busy', __( 'This attachment is already being processed.', 'loom-cloud-media-offload' ) );
 		}
 
 		$provider = CMO_Settings::get_provider( $target );
@@ -290,7 +344,7 @@ final class CMO_Media_Offload {
 
 		$rels = $this->attachment_files( $attachment_id, $args['metadata'] );
 		if ( ! $rels ) {
-			return new WP_Error( 'cmo_no_file', __( 'This attachment has no file.', 'cloud-media-offload' ) );
+			return new WP_Error( 'cmo_no_file', __( 'This attachment has no file.', 'loom-cloud-media-offload' ) );
 		}
 		$main = $rels[0];
 
@@ -316,6 +370,20 @@ final class CMO_Media_Offload {
 			return true;
 		}
 
+		// Never write over a cloud file that belongs to another attachment.
+		foreach ( $todo as $rel ) {
+			if ( $this->path_owners( $rel, $attachment_id ) ) {
+				return new WP_Error(
+					'cmo_path_conflict',
+					sprintf(
+						/* translators: %s: file path */
+						__( '%s is already used by another media file, so it was not uploaded (that would overwrite the other file). Rename the file and upload it again.', 'loom-cloud-media-offload' ),
+						$rel
+					)
+				);
+			}
+		}
+
 		$this->busy[ $attachment_id ] = true;
 
 		$uploaded = array();
@@ -335,7 +403,7 @@ final class CMO_Media_Offload {
 						break;
 					}
 				} elseif ( $rel === $main ) {
-					$error = new WP_Error( 'cmo_missing_file', __( 'The file is missing on this server and has no cloud copy to copy from.', 'cloud-media-offload' ) );
+					$error = new WP_Error( 'cmo_missing_file', __( 'The file is missing on this server and has no cloud copy to copy from.', 'loom-cloud-media-offload' ) );
 					break;
 				} else {
 					continue; // A size that was never generated on disk.
@@ -352,7 +420,7 @@ final class CMO_Media_Offload {
 			$url = CMO_Http::force_https( $result['url'] );
 			if ( ! CMO_Http::is_https( $url ) ) {
 				$provider->delete( $result['id'] );
-				$error = new WP_Error( 'cmo_insecure_url', __( 'The storage provider returned a non-HTTPS link, which is not allowed.', 'cloud-media-offload' ) );
+				$error = new WP_Error( 'cmo_insecure_url', __( 'The storage provider returned a non-HTTPS link, which is not allowed.', 'loom-cloud-media-offload' ) );
 				break;
 			}
 
@@ -366,7 +434,7 @@ final class CMO_Media_Offload {
 		}
 
 		if ( null === $error && ! $uploaded ) {
-			$error = new WP_Error( 'cmo_nothing_uploaded', __( 'No files were found to upload.', 'cloud-media-offload' ) );
+			$error = new WP_Error( 'cmo_nothing_uploaded', __( 'No files were found to upload.', 'loom-cloud-media-offload' ) );
 		}
 
 		if ( null !== $error ) {
@@ -403,7 +471,7 @@ final class CMO_Media_Offload {
 				'cmo_verify_failed',
 				sprintf(
 					/* translators: 1: provider name, 2: reason */
-					__( 'Uploaded to %1$s, but the files are not publicly reachable over HTTPS, so the attachment stays where it is. %2$s', 'cloud-media-offload' ),
+					__( 'Uploaded to %1$s, but the files are not publicly reachable over HTTPS, so the attachment stays where it is. %2$s', 'loom-cloud-media-offload' ),
 					CMO_Settings::label( $target ),
 					$first['error']
 				)
@@ -446,7 +514,7 @@ final class CMO_Media_Offload {
 				'warning',
 				sprintf(
 					/* translators: 1: number of files, 2: provider, 3: reason */
-					__( '%1$d file(s) uploaded to %2$s are not publicly reachable yet; the local copy is served instead. %3$s', 'cloud-media-offload' ),
+					__( '%1$d file(s) uploaded to %2$s are not publicly reachable yet; the local copy is served instead. %3$s', 'loom-cloud-media-offload' ),
 					count( $broken ),
 					CMO_Settings::label( $target ),
 					$first['error']
@@ -458,7 +526,7 @@ final class CMO_Media_Offload {
 				'info',
 				sprintf(
 					/* translators: 1: number of files, 2: provider */
-					__( '%1$d file(s) offloaded to %2$s and verified over HTTPS.', 'cloud-media-offload' ),
+					__( '%1$d file(s) offloaded to %2$s and verified over HTTPS.', 'loom-cloud-media-offload' ),
 					count( $uploaded ),
 					CMO_Settings::label( $target )
 				),
@@ -541,7 +609,7 @@ final class CMO_Media_Offload {
 				'error',
 				sprintf(
 					/* translators: %s: error message */
-					__( 'Automatic offload failed; the file stays on this server and will be retried. %s', 'cloud-media-offload' ),
+					__( 'Automatic offload failed; the file stays on this server and will be retried. %s', 'loom-cloud-media-offload' ),
 					$result->get_error_message()
 				),
 				$attachment_id
@@ -595,8 +663,8 @@ final class CMO_Media_Offload {
 		if ( is_wp_error( $provider ) ) {
 			return;
 		}
-		foreach ( $record['files'] as $file ) {
-			if ( empty( $file['id'] ) ) {
+		foreach ( $record['files'] as $rel => $file ) {
+			if ( empty( $file['id'] ) || $this->is_shared_object( $record['provider'], $file['id'], $rel, $attachment_id ) ) {
 				continue;
 			}
 			$result = $provider->delete( $file['id'] );
@@ -605,13 +673,33 @@ final class CMO_Media_Offload {
 					'warning',
 					sprintf(
 						/* translators: %s: provider name */
-						__( 'Could not delete a file from %s; remove it there manually if needed.', 'cloud-media-offload' ),
+						__( 'Could not delete a file from %s; remove it there manually if needed.', 'loom-cloud-media-offload' ),
 						CMO_Settings::label( $record['provider'] )
 					),
 					$attachment_id
 				);
 			}
 		}
+	}
+
+	/**
+	 * Whether another attachment's record points at the same cloud object
+	 * (possible for files offloaded before 1.2.0).
+	 *
+	 * @param string $provider
+	 * @param string $id
+	 * @param string $rel
+	 * @param int    $attachment_id
+	 * @return bool
+	 */
+	private function is_shared_object( $provider, $id, $rel, $attachment_id ) {
+		foreach ( $this->path_owners( $rel, $attachment_id ) as $other ) {
+			$other_record = $this->get_record( $other );
+			if ( $other_record && $other_record['provider'] === $provider && isset( $other_record['files'][ $rel ] ) && (string) $other_record['files'][ $rel ]['id'] === (string) $id ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/* ---------------------------------------------------------------------
@@ -836,7 +924,7 @@ final class CMO_Media_Offload {
 	 * @return array
 	 */
 	public function add_storage_column( $columns ) {
-		$columns['cmo_storage'] = __( 'Storage', 'cloud-media-offload' );
+		$columns['cmo_storage'] = __( 'Storage', 'loom-cloud-media-offload' );
 		return $columns;
 	}
 
@@ -851,15 +939,15 @@ final class CMO_Media_Offload {
 		$record = $this->get_record( $attachment_id );
 		if ( ! $record ) {
 			if ( get_post_meta( $attachment_id, self::PENDING_KEY, true ) ) {
-				echo '<span class="cmo-badge cmo-badge-warning">' . esc_html__( 'Local - retry pending', 'cloud-media-offload' ) . '</span>';
+				echo '<span class="cmo-badge cmo-badge-warning">' . esc_html__( 'Local - retry pending', 'loom-cloud-media-offload' ) . '</span>';
 				return;
 			}
-			echo '<span class="cmo-badge cmo-badge-local">' . esc_html__( 'Local', 'cloud-media-offload' ) . '</span>';
+			echo '<span class="cmo-badge cmo-badge-local">' . esc_html__( 'Local', 'loom-cloud-media-offload' ) . '</span>';
 			return;
 		}
 		echo '<span class="cmo-badge cmo-badge-cloud">' . esc_html( CMO_Settings::label( $record['provider'] ) ) . '</span>';
 		if ( 'broken' === get_post_meta( $attachment_id, self::HEALTH_KEY, true ) ) {
-			echo ' <span class="cmo-badge cmo-badge-warning">' . esc_html__( 'Needs repair', 'cloud-media-offload' ) . '</span>';
+			echo ' <span class="cmo-badge cmo-badge-warning">' . esc_html__( 'Needs repair', 'loom-cloud-media-offload' ) . '</span>';
 		}
 	}
 
@@ -868,9 +956,9 @@ final class CMO_Media_Offload {
 	 * @return array
 	 */
 	public function add_bulk_actions( $actions ) {
-		$actions['cmo_offload'] = __( 'Offload to cloud storage', 'cloud-media-offload' );
-		$actions['cmo_repair']  = __( 'Verify & repair cloud copies', 'cloud-media-offload' );
-		$actions['cmo_restore'] = __( 'Copy cloud files back to this server', 'cloud-media-offload' );
+		$actions['cmo_offload'] = __( 'Offload to cloud storage', 'loom-cloud-media-offload' );
+		$actions['cmo_repair']  = __( 'Verify & repair cloud copies', 'loom-cloud-media-offload' );
+		$actions['cmo_restore'] = __( 'Copy cloud files back to this server', 'loom-cloud-media-offload' );
 		return $actions;
 	}
 
@@ -929,18 +1017,18 @@ final class CMO_Media_Offload {
 
 		$labels = array(
 			/* translators: 1: number processed, 2: number failed */
-			'offload' => __( 'Cloud Media Offload: %1$d file(s) offloaded, %2$d failed.', 'cloud-media-offload' ),
+			'offload' => __( 'Loom Cloud Media Offload: %1$d file(s) offloaded, %2$d failed.', 'loom-cloud-media-offload' ),
 			/* translators: 1: number processed, 2: number failed */
-			'repair'  => __( 'Cloud Media Offload: %1$d file(s) checked, %2$d still need attention.', 'cloud-media-offload' ),
+			'repair'  => __( 'Loom Cloud Media Offload: %1$d file(s) checked, %2$d still need attention.', 'loom-cloud-media-offload' ),
 			/* translators: 1: number processed, 2: number failed */
-			'restore' => __( 'Cloud Media Offload: %1$d file(s) copied back to this server, %2$d failed.', 'cloud-media-offload' ),
+			'restore' => __( 'Loom Cloud Media Offload: %1$d file(s) copied back to this server, %2$d failed.', 'loom-cloud-media-offload' ),
 		);
 		if ( ! isset( $labels[ $task ] ) ) {
 			return;
 		}
 		$tools_url = add_query_arg(
 			array(
-				'page' => 'cloud-media-offload',
+				'page' => CMO_Admin_Page::PAGE_SLUG,
 				'tab'  => 'tools',
 			),
 			admin_url( 'admin.php' )
@@ -949,7 +1037,7 @@ final class CMO_Media_Offload {
 			'<div class="notice %1$s is-dismissible"><p>%2$s %3$s</p></div>',
 			esc_attr( $failed ? 'notice-warning' : 'notice-success' ),
 			esc_html( sprintf( $labels[ $task ], $done, $failed ) ),
-			$failed ? '<a href="' . esc_url( $tools_url ) . '">' . esc_html__( 'See the activity log', 'cloud-media-offload' ) . '</a>' : ''
+			$failed ? '<a href="' . esc_url( $tools_url ) . '">' . esc_html__( 'See the activity log', 'loom-cloud-media-offload' ) . '</a>' : ''
 		);
 	}
 

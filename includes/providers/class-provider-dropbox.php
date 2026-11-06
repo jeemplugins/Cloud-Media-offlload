@@ -26,7 +26,7 @@ final class CMO_Provider_Dropbox extends CMO_OAuth_Provider {
 	}
 
 	public function get_display_name() {
-		return __( 'Dropbox', 'cloud-media-offload' );
+		return __( 'Dropbox', 'loom-cloud-media-offload' );
 	}
 
 	protected function token_endpoint() {
@@ -105,7 +105,7 @@ final class CMO_Provider_Dropbox extends CMO_OAuth_Provider {
 		if ( $size <= self::CHUNK_SIZE ) {
 			$content = file_get_contents( $local_path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 			if ( false === $content ) {
-				return new WP_Error( 'cmo_read_failed', __( 'Could not read local file.', 'cloud-media-offload' ) );
+				return new WP_Error( 'cmo_read_failed', __( 'Could not read local file.', 'loom-cloud-media-offload' ) );
 			}
 			$response = $this->content_call( '/files/upload', $commit, $content );
 		} else {
@@ -116,7 +116,7 @@ final class CMO_Provider_Dropbox extends CMO_OAuth_Provider {
 			return $response;
 		}
 		if ( ! CMO_Http::is_success( $response ) ) {
-			return CMO_Http::error( 'cmo_dropbox_upload_failed', __( 'Dropbox upload', 'cloud-media-offload' ), $response );
+			return CMO_Http::error( 'cmo_dropbox_upload_failed', __( 'Dropbox upload', 'loom-cloud-media-offload' ), $response );
 		}
 
 		$url = $this->get_or_create_shared_link( $path );
@@ -139,7 +139,7 @@ final class CMO_Provider_Dropbox extends CMO_OAuth_Provider {
 	private function session_upload( $local_path, $size, array $commit ) {
 		$handle = fopen( $local_path, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 		if ( false === $handle ) {
-			return new WP_Error( 'cmo_read_failed', __( 'Could not open local file for reading.', 'cloud-media-offload' ) );
+			return new WP_Error( 'cmo_read_failed', __( 'Could not open local file for reading.', 'loom-cloud-media-offload' ) );
 		}
 
 		$chunk = (string) fread( $handle, self::CHUNK_SIZE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread
@@ -147,7 +147,7 @@ final class CMO_Provider_Dropbox extends CMO_OAuth_Provider {
 		$data  = CMO_Http::json( $start );
 		if ( ! CMO_Http::is_success( $start ) || empty( $data['session_id'] ) ) {
 			fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
-			return CMO_Http::error( 'cmo_dropbox_upload_failed', __( 'Starting the Dropbox upload session', 'cloud-media-offload' ), $start );
+			return CMO_Http::error( 'cmo_dropbox_upload_failed', __( 'Starting the Dropbox upload session', 'loom-cloud-media-offload' ), $start );
 		}
 
 		$session = $data['session_id'];
@@ -176,7 +176,7 @@ final class CMO_Provider_Dropbox extends CMO_OAuth_Provider {
 			$append = $this->content_call( '/files/upload_session/append_v2', array( 'cursor' => $cursor ), $chunk );
 			if ( ! CMO_Http::is_success( $append ) ) {
 				fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
-				return CMO_Http::error( 'cmo_dropbox_upload_failed', __( 'Dropbox upload', 'cloud-media-offload' ), $append );
+				return CMO_Http::error( 'cmo_dropbox_upload_failed', __( 'Dropbox upload', 'loom-cloud-media-offload' ), $append );
 			}
 			$offset += strlen( $chunk );
 		}
@@ -226,7 +226,7 @@ final class CMO_Provider_Dropbox extends CMO_OAuth_Provider {
 
 		return is_wp_error( $response )
 			? $response
-			: CMO_Http::error( 'cmo_dropbox_share_failed', __( 'Creating the Dropbox shared link', 'cloud-media-offload' ), $response );
+			: CMO_Http::error( 'cmo_dropbox_share_failed', __( 'Creating the Dropbox shared link', 'loom-cloud-media-offload' ), $response );
 	}
 
 	/**
@@ -269,7 +269,7 @@ final class CMO_Provider_Dropbox extends CMO_OAuth_Provider {
 				)
 			),
 			$local_path,
-			__( 'Dropbox download', 'cloud-media-offload' )
+			__( 'Dropbox download', 'loom-cloud-media-offload' )
 		);
 	}
 
@@ -294,7 +294,7 @@ final class CMO_Provider_Dropbox extends CMO_OAuth_Provider {
 	public function test_connection() {
 		$response = $this->rpc( '/users/get_current_account', null );
 		if ( ! CMO_Http::is_success( $response ) ) {
-			return CMO_Http::error( 'cmo_dropbox_auth_failed', __( 'Verifying the Dropbox connection', 'cloud-media-offload' ), $response );
+			return CMO_Http::error( 'cmo_dropbox_auth_failed', __( 'Verifying the Dropbox connection', 'loom-cloud-media-offload' ), $response );
 		}
 		return true;
 	}

@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class CMO_Admin_Page {
 
-	const PAGE_SLUG = 'cloud-media-offload';
+	const PAGE_SLUG = 'loom-cloud-media-offload';
 
 	/** @var string[] */
 	const TABS = array( 'general', 's3', 'google_drive', 'dropbox', 'onedrive', 'tools' );
@@ -23,6 +23,60 @@ final class CMO_Admin_Page {
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		add_action( 'wp_ajax_cmo_test_connection', array( $this, 'handle_test_connection' ) );
 		add_action( 'wp_ajax_cmo_tools_batch', array( $this, 'handle_tools_batch' ) );
+		add_filter( 'plugin_action_links_' . plugin_basename( CMO_PLUGIN_FILE ), array( $this, 'action_links' ) );
+		add_filter( 'plugin_row_meta', array( $this, 'row_meta' ), 10, 2 );
+		add_filter( 'admin_footer_text', array( $this, 'footer_text' ) );
+	}
+
+	/** @return string */
+	public static function settings_url() {
+		return add_query_arg( 'page', self::PAGE_SLUG, admin_url( 'admin.php' ) );
+	}
+
+	/**
+	 * "Settings" link on the Plugins screen.
+	 *
+	 * @param array $links
+	 * @return array
+	 */
+	public function action_links( $links ) {
+		array_unshift( $links, '<a href="' . esc_url( self::settings_url() ) . '">' . esc_html__( 'Settings', 'loom-cloud-media-offload' ) . '</a>' );
+		return $links;
+	}
+
+	/**
+	 * Documentation and support links under the plugin description.
+	 *
+	 * @param array  $meta
+	 * @param string $file
+	 * @return array
+	 */
+	public function row_meta( $meta, $file ) {
+		if ( plugin_basename( CMO_PLUGIN_FILE ) !== $file ) {
+			return $meta;
+		}
+		$meta[] = '<a href="' . esc_url( CMO_PLUGIN_PAGE . '/#docs' ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Documentation', 'loom-cloud-media-offload' ) . '</a>';
+		$meta[] = '<a href="' . esc_url( 'mailto:' . CMO_SUPPORT_EMAIL ) . '">' . esc_html__( 'Support', 'loom-cloud-media-offload' ) . '</a>';
+		return $meta;
+	}
+
+	/**
+	 * Support contact in the footer of the plugin's own screen only.
+	 *
+	 * @param string $text
+	 * @return string
+	 */
+	public function footer_text( $text ) {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || 'toplevel_page_' . self::PAGE_SLUG !== $screen->id ) {
+			return $text;
+		}
+		return sprintf(
+			/* translators: 1: support e-mail link, 2: plugin page link */
+			esc_html__( 'Need help? Email %1$s or read the guide at %2$s.', 'loom-cloud-media-offload' ),
+			'<a href="' . esc_url( 'mailto:' . CMO_SUPPORT_EMAIL ) . '">' . esc_html( CMO_SUPPORT_EMAIL ) . '</a>',
+			'<a href="' . esc_url( CMO_PLUGIN_PAGE ) . '" target="_blank" rel="noopener noreferrer">jeemplugins.com</a>'
+		);
 	}
 
 	/* ---------------------------------------------------------------------
@@ -59,8 +113,8 @@ final class CMO_Admin_Page {
 
 	public function add_menu() {
 		add_menu_page(
-			__( 'Cloud Media Offload', 'cloud-media-offload' ),
-			__( 'Cloud Storage', 'cloud-media-offload' ),
+			__( 'Loom Cloud Media Offload', 'loom-cloud-media-offload' ),
+			__( 'Loom Cloud Media', 'loom-cloud-media-offload' ),
 			'manage_options',
 			self::PAGE_SLUG,
 			array( $this, 'render' ),
@@ -87,19 +141,19 @@ final class CMO_Admin_Page {
 				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
 				'nonce'   => wp_create_nonce( 'cmo_admin_ajax' ),
 				'i18n'    => array(
-					'testing'      => __( 'Testing...', 'cloud-media-offload' ),
-					'copied'       => __( 'Copied', 'cloud-media-offload' ),
-					'show'         => __( 'Show', 'cloud-media-offload' ),
-					'hide'         => __( 'Hide', 'cloud-media-offload' ),
-					'requestError' => __( 'The request failed. Check your connection and try again.', 'cloud-media-offload' ),
-					'saveFirst'    => __( 'You have unsaved changes. Save them first: the test uses the saved settings.', 'cloud-media-offload' ),
-					'running'      => __( 'Working... keep this page open.', 'cloud-media-offload' ),
-					'stop'         => __( 'Stop', 'cloud-media-offload' ),
-					'stopped'      => __( 'Stopped.', 'cloud-media-offload' ),
+					'testing'      => __( 'Testing...', 'loom-cloud-media-offload' ),
+					'copied'       => __( 'Copied', 'loom-cloud-media-offload' ),
+					'show'         => __( 'Show', 'loom-cloud-media-offload' ),
+					'hide'         => __( 'Hide', 'loom-cloud-media-offload' ),
+					'requestError' => __( 'The request failed. Check your connection and try again.', 'loom-cloud-media-offload' ),
+					'saveFirst'    => __( 'You have unsaved changes. Save them first: the test uses the saved settings.', 'loom-cloud-media-offload' ),
+					'running'      => __( 'Working... keep this page open.', 'loom-cloud-media-offload' ),
+					'stop'         => __( 'Stop', 'loom-cloud-media-offload' ),
+					'stopped'      => __( 'Stopped.', 'loom-cloud-media-offload' ),
 					/* translators: 1: attachments processed, 2: total */
-					'progress'     => __( '%1$d of about %2$d attachments checked', 'cloud-media-offload' ),
+					'progress'     => __( '%1$d of about %2$d attachments checked', 'loom-cloud-media-offload' ),
 					/* translators: 1: succeeded or fine, 2: repaired/moved, 3: failed */
-					'summary'      => __( 'Done. %1$d fine, %2$d updated, %3$d need attention.', 'cloud-media-offload' ),
+					'summary'      => __( 'Done. %1$d fine, %2$d updated, %3$d need attention.', 'loom-cloud-media-offload' ),
 				),
 			)
 		);
@@ -113,7 +167,7 @@ final class CMO_Admin_Page {
 
 	public function render() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to access this page.', 'cloud-media-offload' ), 403 );
+			wp_die( esc_html__( 'You do not have permission to access this page.', 'loom-cloud-media-offload' ), 403 );
 		}
 
 		$active_tab = $this->current_tab();
@@ -129,7 +183,7 @@ final class CMO_Admin_Page {
 
 	public function handle_save() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to do this.', 'cloud-media-offload' ), 403 );
+			wp_die( esc_html__( 'You do not have permission to do this.', 'loom-cloud-media-offload' ), 403 );
 		}
 		check_admin_referer( 'cmo_save_settings' );
 
@@ -140,9 +194,9 @@ final class CMO_Admin_Page {
 			foreach ( $errors as $error ) {
 				self::add_notice( 'error', $error );
 			}
-			self::add_notice( 'warning', __( 'Other changes were saved; the fields listed above kept their previous values.', 'cloud-media-offload' ) );
+			self::add_notice( 'warning', __( 'Other changes were saved; the fields listed above kept their previous values.', 'loom-cloud-media-offload' ) );
 		} else {
-			self::add_notice( 'success', __( 'Settings saved.', 'cloud-media-offload' ) );
+			self::add_notice( 'success', __( 'Settings saved.', 'loom-cloud-media-offload' ) );
 		}
 
 		$settings = CMO_Settings::get_settings();
@@ -151,7 +205,7 @@ final class CMO_Admin_Page {
 				'warning',
 				sprintf(
 					/* translators: %s: provider name */
-					__( '%s is selected but not connected yet, so new uploads will stay on this server until you connect it.', 'cloud-media-offload' ),
+					__( '%s is selected but not connected yet, so new uploads will stay on this server until you connect it.', 'loom-cloud-media-offload' ),
 					CMO_Settings::label( $settings['active_provider'] )
 				)
 			);
@@ -172,11 +226,11 @@ final class CMO_Admin_Page {
 
 	public function handle_clear_log() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to do this.', 'cloud-media-offload' ), 403 );
+			wp_die( esc_html__( 'You do not have permission to do this.', 'loom-cloud-media-offload' ), 403 );
 		}
 		check_admin_referer( 'cmo_clear_log' );
 		CMO_Logger::clear();
-		self::add_notice( 'success', __( 'Activity log cleared.', 'cloud-media-offload' ) );
+		self::add_notice( 'success', __( 'Activity log cleared.', 'loom-cloud-media-offload' ) );
 		wp_safe_redirect(
 			add_query_arg(
 				array(
@@ -191,10 +245,10 @@ final class CMO_Admin_Page {
 
 	private function check_ajax() {
 		if ( ! check_ajax_referer( 'cmo_admin_ajax', 'nonce', false ) ) {
-			wp_send_json_error( array( 'message' => __( 'Your session expired. Reload the page and try again.', 'cloud-media-offload' ) ), 403 );
+			wp_send_json_error( array( 'message' => __( 'Your session expired. Reload the page and try again.', 'loom-cloud-media-offload' ) ), 403 );
 		}
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_send_json_error( array( 'message' => __( 'You do not have permission to do this.', 'cloud-media-offload' ) ), 403 );
+			wp_send_json_error( array( 'message' => __( 'You do not have permission to do this.', 'loom-cloud-media-offload' ) ), 403 );
 		}
 	}
 
@@ -203,7 +257,7 @@ final class CMO_Admin_Page {
 
 		$provider = isset( $_POST['provider'] ) ? sanitize_key( wp_unslash( $_POST['provider'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked in check_ajax().
 		if ( ! in_array( $provider, CMO_Settings::PROVIDERS, true ) ) {
-			wp_send_json_error( array( 'message' => __( 'Unknown storage provider.', 'cloud-media-offload' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Unknown storage provider.', 'loom-cloud-media-offload' ) ) );
 		}
 
 		$result = CMO_Repair::self_test( $provider );
@@ -211,7 +265,7 @@ final class CMO_Admin_Page {
 			wp_send_json_error( array( 'message' => $result->get_error_message() ) );
 		}
 
-		wp_send_json_success( array( 'message' => __( 'Connection works: a test image was uploaded, loaded from its public HTTPS link, and removed.', 'cloud-media-offload' ) ) );
+		wp_send_json_success( array( 'message' => __( 'Connection works: a test image was uploaded, loaded from its public HTTPS link, and removed.', 'loom-cloud-media-offload' ) ) );
 	}
 
 	public function handle_tools_batch() {
@@ -223,11 +277,11 @@ final class CMO_Admin_Page {
 		// phpcs:enable
 
 		if ( ! in_array( $task, CMO_Repair::TASKS, true ) ) {
-			wp_send_json_error( array( 'message' => __( 'Unknown task.', 'cloud-media-offload' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Unknown task.', 'loom-cloud-media-offload' ) ) );
 		}
 		$settings = CMO_Settings::get_settings();
 		if ( 'offload' === $task && ( '' === $settings['active_provider'] || ! CMO_Settings::is_connected( $settings['active_provider'] ) ) ) {
-			wp_send_json_error( array( 'message' => __( 'Choose and connect a storage provider on the General tab first.', 'cloud-media-offload' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Choose and connect a storage provider on the General tab first.', 'loom-cloud-media-offload' ) ) );
 		}
 
 		if ( function_exists( 'set_time_limit' ) ) {

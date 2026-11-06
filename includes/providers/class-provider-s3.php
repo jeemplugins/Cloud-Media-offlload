@@ -63,7 +63,7 @@ final class CMO_Provider_S3 extends CMO_Provider_Base {
 	}
 
 	public function get_display_name() {
-		return __( 'Amazon S3', 'cloud-media-offload' );
+		return __( 'Amazon S3', 'loom-cloud-media-offload' );
 	}
 
 	/** @return string */
@@ -145,7 +145,7 @@ final class CMO_Provider_S3 extends CMO_Provider_Base {
 	/** @return true|WP_Error */
 	private function check_configured() {
 		if ( '' === $this->access_key || '' === $this->secret_key || '' === $this->bucket ) {
-			return new WP_Error( 'cmo_s3_not_configured', __( 'Amazon S3 is not fully configured: enter an access key, secret key and bucket.', 'cloud-media-offload' ) );
+			return new WP_Error( 'cmo_s3_not_configured', __( 'Amazon S3 is not fully configured: enter an access key, secret key and bucket.', 'loom-cloud-media-offload' ) );
 		}
 		return true;
 	}
@@ -182,10 +182,10 @@ final class CMO_Provider_S3 extends CMO_Provider_Base {
 		} else {
 			$payload = file_get_contents( $local_path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 			if ( false === $payload ) {
-				return new WP_Error( 'cmo_read_failed', __( 'Could not read local file.', 'cloud-media-offload' ) );
+				return new WP_Error( 'cmo_read_failed', __( 'Could not read local file.', 'loom-cloud-media-offload' ) );
 			}
 			$response = $this->request( 'PUT', $key, $payload, $this->object_headers( $mime_type ) );
-			$result   = CMO_Http::is_success( $response ) ? true : CMO_Http::error( 'cmo_s3_upload_failed', __( 'S3 upload', 'cloud-media-offload' ), $response );
+			$result   = CMO_Http::is_success( $response ) ? true : CMO_Http::error( 'cmo_s3_upload_failed', __( 'S3 upload', 'loom-cloud-media-offload' ), $response );
 		}
 
 		if ( is_wp_error( $result ) ) {
@@ -208,14 +208,14 @@ final class CMO_Provider_S3 extends CMO_Provider_Base {
 	private function multipart_upload( $local_path, $key, $mime_type, $size ) {
 		$init = $this->request( 'POST', $key, '', $this->object_headers( $mime_type ), array( 'uploads' => '' ) );
 		if ( ! CMO_Http::is_success( $init ) || ! preg_match( '#<UploadId>([^<]+)</UploadId>#', wp_remote_retrieve_body( $init ), $match ) ) {
-			return CMO_Http::error( 'cmo_s3_upload_failed', __( 'Starting the S3 multipart upload', 'cloud-media-offload' ), $init );
+			return CMO_Http::error( 'cmo_s3_upload_failed', __( 'Starting the S3 multipart upload', 'loom-cloud-media-offload' ), $init );
 		}
 		$upload_id = html_entity_decode( $match[1], ENT_QUOTES | ENT_XML1, 'UTF-8' );
 
 		$handle = fopen( $local_path, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 		if ( false === $handle ) {
 			$this->request( 'DELETE', $key, '', array(), array( 'uploadId' => $upload_id ) );
-			return new WP_Error( 'cmo_read_failed', __( 'Could not open local file for reading.', 'cloud-media-offload' ) );
+			return new WP_Error( 'cmo_read_failed', __( 'Could not open local file for reading.', 'loom-cloud-media-offload' ) );
 		}
 
 		$parts  = array();
@@ -225,7 +225,7 @@ final class CMO_Provider_S3 extends CMO_Provider_Base {
 		while ( ! feof( $handle ) ) {
 			$chunk = fread( $handle, self::PART_SIZE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread
 			if ( false === $chunk ) {
-				$error = new WP_Error( 'cmo_read_failed', __( 'Could not read local file.', 'cloud-media-offload' ) );
+				$error = new WP_Error( 'cmo_read_failed', __( 'Could not read local file.', 'loom-cloud-media-offload' ) );
 				break;
 			}
 			if ( '' === $chunk ) {
@@ -243,7 +243,7 @@ final class CMO_Provider_S3 extends CMO_Provider_Base {
 			);
 			$etag     = wp_remote_retrieve_header( $response, 'etag' );
 			if ( ! CMO_Http::is_success( $response ) || ! $etag ) {
-				$error = CMO_Http::error( 'cmo_s3_upload_failed', __( 'S3 multipart upload', 'cloud-media-offload' ), $response );
+				$error = CMO_Http::error( 'cmo_s3_upload_failed', __( 'S3 multipart upload', 'loom-cloud-media-offload' ), $response );
 				break;
 			}
 			$parts[ $number ] = is_array( $etag ) ? end( $etag ) : $etag;
@@ -263,7 +263,7 @@ final class CMO_Provider_S3 extends CMO_Provider_Base {
 			if ( CMO_Http::is_success( $complete ) && false === strpos( wp_remote_retrieve_body( $complete ), '<Error>' ) ) {
 				return true;
 			}
-			$error = CMO_Http::error( 'cmo_s3_upload_failed', __( 'Completing the S3 multipart upload', 'cloud-media-offload' ), $complete );
+			$error = CMO_Http::error( 'cmo_s3_upload_failed', __( 'Completing the S3 multipart upload', 'loom-cloud-media-offload' ), $complete );
 		}
 
 		$this->request( 'DELETE', $key, '', array(), array( 'uploadId' => $upload_id ) );
@@ -277,7 +277,7 @@ final class CMO_Provider_S3 extends CMO_Provider_Base {
 		}
 		$dir = dirname( $local_path );
 		if ( ! wp_mkdir_p( $dir ) ) {
-			return new WP_Error( 'cmo_mkdir_failed', __( 'Could not create the local uploads folder.', 'cloud-media-offload' ) );
+			return new WP_Error( 'cmo_mkdir_failed', __( 'Could not create the local uploads folder.', 'loom-cloud-media-offload' ) );
 		}
 		$temp     = $local_path . '.cmo-part';
 		$response = $this->request(
@@ -296,11 +296,11 @@ final class CMO_Provider_S3 extends CMO_Provider_Base {
 			if ( file_exists( $temp ) ) {
 				wp_delete_file( $temp );
 			}
-			return CMO_Http::error( 'cmo_download_failed', __( 'S3 download', 'cloud-media-offload' ), $response );
+			return CMO_Http::error( 'cmo_download_failed', __( 'S3 download', 'loom-cloud-media-offload' ), $response );
 		}
 		if ( ! @rename( $temp, $local_path ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 			wp_delete_file( $temp );
-			return new WP_Error( 'cmo_write_failed', __( 'Could not write the downloaded file to disk.', 'cloud-media-offload' ) );
+			return new WP_Error( 'cmo_write_failed', __( 'Could not write the downloaded file to disk.', 'loom-cloud-media-offload' ) );
 		}
 		return true;
 	}
@@ -329,9 +329,9 @@ final class CMO_Provider_S3 extends CMO_Provider_Base {
 		}
 
 		$key = $this->key_for( '.cmo-connection-test-' . wp_generate_password( 12, false ) . '.txt' );
-		$put = $this->request( 'PUT', $key, 'cloud-media-offload connection test', array( 'content-type' => 'text/plain' ) );
+		$put = $this->request( 'PUT', $key, 'Loom Cloud Media Offload connection test', array( 'content-type' => 'text/plain' ) );
 		if ( ! CMO_Http::is_success( $put ) ) {
-			return CMO_Http::error( 'cmo_s3_auth_failed', __( 'S3 test upload', 'cloud-media-offload' ), $put );
+			return CMO_Http::error( 'cmo_s3_auth_failed', __( 'S3 test upload', 'loom-cloud-media-offload' ), $put );
 		}
 		$this->delete( $key );
 		return true;

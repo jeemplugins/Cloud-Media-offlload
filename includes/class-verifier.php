@@ -22,7 +22,7 @@ final class CMO_Verifier {
 	 */
 	public static function check( $url, $expected_mime = '' ) {
 		if ( ! CMO_Http::is_https( $url ) ) {
-			return new WP_Error( 'cmo_insecure_url', __( 'The file URL is not HTTPS.', 'cloud-media-offload' ) );
+			return new WP_Error( 'cmo_insecure_url', __( 'The file URL is not HTTPS.', 'loom-cloud-media-offload' ) );
 		}
 
 		/**
@@ -51,7 +51,7 @@ final class CMO_Verifier {
 				'cmo_unreachable',
 				sprintf(
 					/* translators: %s: error message */
-					__( 'The file could not be reached over HTTPS: %s', 'cloud-media-offload' ),
+					__( 'The file could not be reached over HTTPS: %s', 'loom-cloud-media-offload' ),
 					$response->get_error_message()
 				)
 			);
@@ -63,7 +63,7 @@ final class CMO_Verifier {
 				'cmo_bad_status',
 				sprintf(
 					/* translators: %d: HTTP status code */
-					__( 'The file URL answered HTTP %d instead of serving the file.', 'cloud-media-offload' ),
+					__( 'The file URL answered HTTP %d instead of serving the file.', 'loom-cloud-media-offload' ),
 					$code
 				),
 				array( 'status' => $code )
@@ -72,7 +72,7 @@ final class CMO_Verifier {
 
 		$type = strtolower( (string) wp_remote_retrieve_header( $response, 'content-type' ) );
 		if ( $expected_mime && 0 !== strpos( $expected_mime, 'text/' ) && 0 === strpos( $type, 'text/html' ) ) {
-			return new WP_Error( 'cmo_html_instead_of_file', __( 'The file URL returns a web page (preview or sign-in page) instead of the file itself.', 'cloud-media-offload' ) );
+			return new WP_Error( 'cmo_html_instead_of_file', __( 'The file URL returns a web page (preview or sign-in page) instead of the file itself.', 'loom-cloud-media-offload' ) );
 		}
 
 		return true;

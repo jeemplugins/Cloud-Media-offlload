@@ -43,7 +43,7 @@ abstract class CMO_Provider_Base implements CMO_Provider_Interface {
 	protected function stream_to_file( $url, array $args, $local_path, $what ) {
 		$dir = dirname( $local_path );
 		if ( ! wp_mkdir_p( $dir ) ) {
-			return new WP_Error( 'cmo_mkdir_failed', __( 'Could not create the local uploads folder.', 'cloud-media-offload' ) );
+			return new WP_Error( 'cmo_mkdir_failed', __( 'Could not create the local uploads folder.', 'loom-cloud-media-offload' ) );
 		}
 
 		$temp = $local_path . '.cmo-part';
@@ -69,7 +69,7 @@ abstract class CMO_Provider_Base implements CMO_Provider_Interface {
 			if ( file_exists( $temp ) ) {
 				wp_delete_file( $temp );
 			}
-			return new WP_Error( 'cmo_write_failed', __( 'Could not write the downloaded file to disk.', 'cloud-media-offload' ) );
+			return new WP_Error( 'cmo_write_failed', __( 'Could not write the downloaded file to disk.', 'loom-cloud-media-offload' ) );
 		}
 
 		return true;
@@ -81,11 +81,11 @@ abstract class CMO_Provider_Base implements CMO_Provider_Interface {
 	 */
 	protected function readable_size( $local_path ) {
 		if ( ! is_file( $local_path ) || ! is_readable( $local_path ) ) {
-			return new WP_Error( 'cmo_missing_file', __( 'Local file not found.', 'cloud-media-offload' ) );
+			return new WP_Error( 'cmo_missing_file', __( 'Local file not found.', 'loom-cloud-media-offload' ) );
 		}
 		$size = filesize( $local_path );
 		if ( false === $size ) {
-			return new WP_Error( 'cmo_read_failed', __( 'Could not read local file.', 'cloud-media-offload' ) );
+			return new WP_Error( 'cmo_read_failed', __( 'Could not read local file.', 'loom-cloud-media-offload' ) );
 		}
 		return (int) $size;
 	}
@@ -146,7 +146,7 @@ abstract class CMO_OAuth_Provider extends CMO_Provider_Base {
 				'cmo_not_connected',
 				sprintf(
 					/* translators: %s: provider name */
-					__( '%s is not connected. Open its tab and click Connect.', 'cloud-media-offload' ),
+					__( '%s is not connected. Open its tab and click Connect.', 'loom-cloud-media-offload' ),
 					$this->get_display_name()
 				)
 			);
@@ -170,12 +170,12 @@ abstract class CMO_OAuth_Provider extends CMO_Provider_Base {
 
 		$body = CMO_Http::json( $response );
 		if ( ! CMO_Http::is_success( $response ) || empty( $body['access_token'] ) ) {
-			$error = is_wp_error( $response ) ? $response : CMO_Http::error( 'cmo_refresh_failed', __( 'Refreshing the access token', 'cloud-media-offload' ), $response );
+			$error = is_wp_error( $response ) ? $response : CMO_Http::error( 'cmo_refresh_failed', __( 'Refreshing the access token', 'loom-cloud-media-offload' ), $response );
 			return new WP_Error(
 				'cmo_refresh_failed',
 				sprintf(
 					/* translators: 1: provider name, 2: error detail */
-					__( 'Could not refresh the %1$s access token. Try reconnecting. (%2$s)', 'cloud-media-offload' ),
+					__( 'Could not refresh the %1$s access token. Try reconnecting. (%2$s)', 'loom-cloud-media-offload' ),
 					$this->get_display_name(),
 					$error->get_error_message()
 				)

@@ -77,10 +77,10 @@ final class CMO_Settings {
 	 */
 	public static function label( $provider ) {
 		$labels = array(
-			's3'           => __( 'Amazon S3', 'cloud-media-offload' ),
-			'google_drive' => __( 'Google Drive', 'cloud-media-offload' ),
-			'dropbox'      => __( 'Dropbox', 'cloud-media-offload' ),
-			'onedrive'     => __( 'OneDrive', 'cloud-media-offload' ),
+			's3'           => __( 'Amazon S3', 'loom-cloud-media-offload' ),
+			'google_drive' => __( 'Google Drive', 'loom-cloud-media-offload' ),
+			'dropbox'      => __( 'Dropbox', 'loom-cloud-media-offload' ),
+			'onedrive'     => __( 'OneDrive', 'loom-cloud-media-offload' ),
 		);
 		return isset( $labels[ $provider ] ) ? $labels[ $provider ] : (string) $provider;
 	}
@@ -176,12 +176,12 @@ final class CMO_Settings {
 			$value = 'https://' . ltrim( $value, '/' );
 		}
 		if ( ! CMO_Http::is_https( $value ) ) {
-			return new WP_Error( 'cmo_insecure_url', __( 'Only https:// addresses are allowed. Plain http:// connections are blocked to protect your files and credentials.', 'cloud-media-offload' ) );
+			return new WP_Error( 'cmo_insecure_url', __( 'Only https:// addresses are allowed. Plain http:// connections are blocked to protect your files and credentials.', 'loom-cloud-media-offload' ) );
 		}
 		$url   = esc_url_raw( $value, array( 'https' ) );
 		$parts = wp_parse_url( $url );
 		if ( ! $url || empty( $parts['host'] ) || isset( $parts['user'] ) || isset( $parts['pass'] ) ) {
-			return new WP_Error( 'cmo_invalid_url', __( 'That address is not a valid URL.', 'cloud-media-offload' ) );
+			return new WP_Error( 'cmo_invalid_url', __( 'That address is not a valid URL.', 'loom-cloud-media-offload' ) );
 		}
 		return 'https://' . strtolower( $parts['host'] ) . ( isset( $parts['port'] ) ? ':' . (int) $parts['port'] : '' ) . ( isset( $parts['path'] ) ? rtrim( $parts['path'], '/' ) : '' );
 	}
@@ -230,7 +230,7 @@ final class CMO_Settings {
 				if ( '' === $folder || preg_match( '/^[A-Za-z0-9_-]{5,}$/', $folder ) ) {
 					$current['google_drive']['folder_id'] = $folder;
 				} else {
-					$errors[] = __( 'Google Drive folder ID: use only the ID from the folder URL (letters, numbers, - and _).', 'cloud-media-offload' );
+					$errors[] = __( 'Google Drive folder ID: use only the ID from the folder URL (letters, numbers, - and _).', 'loom-cloud-media-offload' );
 				}
 			}
 			if ( ! empty( $gd['client_secret'] ) ) {
@@ -263,7 +263,7 @@ final class CMO_Settings {
 				} elseif ( preg_match( '/^[A-Za-z0-9.-]{1,100}$/', $tenant ) ) {
 					$current['onedrive']['tenant'] = $tenant;
 				} else {
-					$errors[] = __( 'OneDrive tenant: use "common", "organizations", "consumers", a tenant ID or a domain name.', 'cloud-media-offload' );
+					$errors[] = __( 'OneDrive tenant: use "common", "organizations", "consumers", a tenant ID or a domain name.', 'loom-cloud-media-offload' );
 				}
 			}
 			if ( isset( $od['folder_path'] ) ) {
@@ -294,7 +294,7 @@ final class CMO_Settings {
 			if ( '' === $region || preg_match( '/^[a-z0-9-]{2,32}$/', $region ) ) {
 				$current['s3']['region'] = '' === $region ? 'us-east-1' : $region;
 			} else {
-				$errors[] = __( 'S3 region: use the region code, for example us-east-1, eu-west-2 or auto.', 'cloud-media-offload' );
+				$errors[] = __( 'S3 region: use the region code, for example us-east-1, eu-west-2 or auto.', 'loom-cloud-media-offload' );
 			}
 		}
 		if ( isset( $s3['bucket'] ) ) {
@@ -303,12 +303,12 @@ final class CMO_Settings {
 			if ( '' === $bucket || preg_match( '/^[A-Za-z0-9][A-Za-z0-9._-]{1,61}[A-Za-z0-9]$/', $bucket ) ) {
 				$current['s3']['bucket'] = $bucket;
 			} else {
-				$errors[] = __( 'S3 bucket name: 3-63 characters, letters, numbers, dots, hyphens and underscores only.', 'cloud-media-offload' );
+				$errors[] = __( 'S3 bucket name: 3-63 characters, letters, numbers, dots, hyphens and underscores only.', 'loom-cloud-media-offload' );
 			}
 		}
 		foreach ( array(
-			'endpoint'   => __( 'S3 custom endpoint', 'cloud-media-offload' ),
-			'public_url' => __( 'Public file URL', 'cloud-media-offload' ),
+			'endpoint'   => __( 'S3 custom endpoint', 'loom-cloud-media-offload' ),
+			'public_url' => __( 'Public file URL', 'loom-cloud-media-offload' ),
 		) as $field => $label ) {
 			if ( ! isset( $s3[ $field ] ) ) {
 				continue;
@@ -316,7 +316,7 @@ final class CMO_Settings {
 			$url = self::sanitize_https_url( $s3[ $field ] );
 			if ( is_wp_error( $url ) ) {
 				/* translators: 1: field name, 2: validation message */
-				$errors[] = sprintf( __( '%1$s: %2$s', 'cloud-media-offload' ), $label, $url->get_error_message() );
+				$errors[] = sprintf( __( '%1$s: %2$s', 'loom-cloud-media-offload' ), $label, $url->get_error_message() );
 			} else {
 				$current['s3'][ $field ] = $url;
 			}
@@ -441,7 +441,7 @@ final class CMO_Settings {
 				return new CMO_Provider_OneDrive( $config );
 
 			default:
-				return new WP_Error( 'cmo_no_provider', __( 'No storage provider is configured.', 'cloud-media-offload' ) );
+				return new WP_Error( 'cmo_no_provider', __( 'No storage provider is configured.', 'loom-cloud-media-offload' ) );
 		}
 	}
 

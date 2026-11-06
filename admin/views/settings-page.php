@@ -16,12 +16,12 @@ $cmo_page_url = admin_url( 'admin.php' );
 	<div class="cmo-header">
 		<span class="cmo-header-icon dashicons dashicons-cloud" aria-hidden="true"></span>
 		<div class="cmo-header-text">
-			<h1><?php esc_html_e( 'Cloud Media Offload', 'cloud-media-offload' ); ?></h1>
-			<p class="cmo-tagline"><?php esc_html_e( 'Store media library files in Amazon S3, Google Drive, Dropbox, or OneDrive instead of on this server.', 'cloud-media-offload' ); ?></p>
+			<h1><?php esc_html_e( 'Loom Cloud Media Offload', 'loom-cloud-media-offload' ); ?></h1>
+			<p class="cmo-tagline"><?php esc_html_e( 'Store media library files in Amazon S3, Google Drive, Dropbox, or OneDrive instead of on this server.', 'loom-cloud-media-offload' ); ?></p>
 		</div>
 		<span class="cmo-pill cmo-pill-secure">
 			<span class="dashicons dashicons-lock" aria-hidden="true"></span>
-			<?php esc_html_e( 'HTTPS-only connections', 'cloud-media-offload' ); ?>
+			<?php esc_html_e( 'HTTPS-only connections', 'loom-cloud-media-offload' ); ?>
 		</span>
 	</div>
 
@@ -61,13 +61,13 @@ $cmo_page_url = admin_url( 'admin.php' );
 				<span class="cmo-overview-name"><?php echo esc_html( CMO_Settings::label( $cmo_key ) ); ?></span>
 				<span class="cmo-overview-status">
 					<?php if ( $cmo_is_active && $cmo_connected ) : ?>
-						<span class="cmo-dot cmo-dot-active" aria-hidden="true"></span><?php esc_html_e( 'Active', 'cloud-media-offload' ); ?>
+						<span class="cmo-dot cmo-dot-active" aria-hidden="true"></span><?php esc_html_e( 'Active', 'loom-cloud-media-offload' ); ?>
 					<?php elseif ( $cmo_is_active ) : ?>
-						<span class="cmo-dot cmo-dot-warning" aria-hidden="true"></span><?php esc_html_e( 'Selected, not connected', 'cloud-media-offload' ); ?>
+						<span class="cmo-dot cmo-dot-warning" aria-hidden="true"></span><?php esc_html_e( 'Selected, not connected', 'loom-cloud-media-offload' ); ?>
 					<?php elseif ( $cmo_connected ) : ?>
-						<span class="cmo-dot cmo-dot-connected" aria-hidden="true"></span><?php esc_html_e( 'Connected', 'cloud-media-offload' ); ?>
+						<span class="cmo-dot cmo-dot-connected" aria-hidden="true"></span><?php esc_html_e( 'Connected', 'loom-cloud-media-offload' ); ?>
 					<?php else : ?>
-						<span class="cmo-dot cmo-dot-off" aria-hidden="true"></span><?php esc_html_e( 'Not connected', 'cloud-media-offload' ); ?>
+						<span class="cmo-dot cmo-dot-off" aria-hidden="true"></span><?php esc_html_e( 'Not connected', 'loom-cloud-media-offload' ); ?>
 					<?php endif; ?>
 				</span>
 			</a>
@@ -76,15 +76,15 @@ $cmo_page_url = admin_url( 'admin.php' );
 		?>
 	</div>
 
-	<nav class="cmo-tabs" aria-label="<?php esc_attr_e( 'Cloud Media Offload sections', 'cloud-media-offload' ); ?>">
+	<nav class="cmo-tabs" aria-label="<?php esc_attr_e( 'Loom Cloud Media Offload sections', 'loom-cloud-media-offload' ); ?>">
 		<?php
 		$cmo_tab_labels = array(
-			'general'      => __( 'General', 'cloud-media-offload' ),
+			'general'      => __( 'General', 'loom-cloud-media-offload' ),
 			's3'           => CMO_Settings::label( 's3' ),
 			'google_drive' => CMO_Settings::label( 'google_drive' ),
 			'dropbox'      => CMO_Settings::label( 'dropbox' ),
 			'onedrive'     => CMO_Settings::label( 'onedrive' ),
-			'tools'        => __( 'Health & Repair', 'cloud-media-offload' ),
+			'tools'        => __( 'Health & Repair', 'loom-cloud-media-offload' ),
 		);
 		foreach ( $cmo_tab_labels as $cmo_key => $cmo_label ) {
 			$cmo_tab_url = add_query_arg(

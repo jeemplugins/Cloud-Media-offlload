@@ -17,25 +17,25 @@ $cmo_log        = CMO_Logger::entries( 25 );
 $cmo_stat_cards = array(
 	array(
 		'value' => $cmo_stats['total'],
-		'label' => __( 'Media files', 'cloud-media-offload' ),
+		'label' => __( 'Media files', 'loom-cloud-media-offload' ),
 		'class' => '',
 		'key'   => 'total',
 	),
 	array(
 		'value' => $cmo_stats['offloaded'],
-		'label' => __( 'In cloud storage', 'cloud-media-offload' ),
+		'label' => __( 'In cloud storage', 'loom-cloud-media-offload' ),
 		'class' => 'is-good',
 		'key'   => 'offloaded',
 	),
 	array(
 		'value' => $cmo_stats['local'],
-		'label' => __( 'Only on this server', 'cloud-media-offload' ),
+		'label' => __( 'Only on this server', 'loom-cloud-media-offload' ),
 		'class' => '',
 		'key'   => 'local',
 	),
 	array(
 		'value' => $cmo_stats['broken'] + $cmo_stats['pending'],
-		'label' => __( 'Need attention', 'cloud-media-offload' ),
+		'label' => __( 'Need attention', 'loom-cloud-media-offload' ),
 		'class' => ( $cmo_stats['broken'] + $cmo_stats['pending'] ) ? 'is-warning' : '',
 		'key'   => 'attention',
 	),
@@ -43,36 +43,36 @@ $cmo_stat_cards = array(
 
 $cmo_tasks = array(
 	'repair'  => array(
-		'title'    => __( 'Check and repair cloud files', 'cloud-media-offload' ),
-		'text'     => __( 'Loads every cloud file from its public link over HTTPS. Broken links are re-shared, re-uploaded from this server, or copied back here so visitors never see a missing image.', 'cloud-media-offload' ),
-		'button'   => __( 'Check & repair now', 'cloud-media-offload' ),
+		'title'    => __( 'Check and repair cloud files', 'loom-cloud-media-offload' ),
+		'text'     => __( 'Loads every cloud file from its public link over HTTPS. Broken links are re-shared, re-uploaded from this server, or copied back here so visitors never see a missing image.', 'loom-cloud-media-offload' ),
+		'button'   => __( 'Check & repair now', 'loom-cloud-media-offload' ),
 		'total'    => $cmo_stats['offloaded'],
 		'primary'  => true,
 		'disabled' => 0 === $cmo_stats['offloaded'],
 	),
 	'offload' => array(
-		'title'    => __( 'Offload or move media', 'cloud-media-offload' ),
+		'title'    => __( 'Offload or move media', 'loom-cloud-media-offload' ),
 		'text'     => $cmo_can_upload
 			/* translators: %s: provider name */
-			? sprintf( __( 'Sends every file that is not yet in %s there, including files stored with another provider. Each file is verified before the site switches to it, and the old copy is removed only afterwards.', 'cloud-media-offload' ), CMO_Settings::label( $cmo_active ) )
-			: __( 'Choose and connect a storage provider on the General tab to use this.', 'cloud-media-offload' ),
-		'button'   => __( 'Start offloading', 'cloud-media-offload' ),
+			? sprintf( __( 'Sends every file that is not yet in %s there, including files stored with another provider. Each file is verified before the site switches to it, and the old copy is removed only afterwards.', 'loom-cloud-media-offload' ), CMO_Settings::label( $cmo_active ) )
+			: __( 'Choose and connect a storage provider on the General tab to use this.', 'loom-cloud-media-offload' ),
+		'button'   => __( 'Start offloading', 'loom-cloud-media-offload' ),
 		'total'    => $cmo_stats['total'],
 		'primary'  => false,
 		'disabled' => ! $cmo_can_upload,
 	),
 	'restore' => array(
-		'title'    => __( 'Copy files back to this server', 'cloud-media-offload' ),
-		'text'     => __( 'Downloads cloud files that are missing on this server. Do this before deactivating or deleting the plugin if local copies were removed, so your pages keep their media.', 'cloud-media-offload' ),
-		'button'   => __( 'Copy files back', 'cloud-media-offload' ),
+		'title'    => __( 'Copy files back to this server', 'loom-cloud-media-offload' ),
+		'text'     => __( 'Downloads cloud files that are missing on this server. Do this before deactivating or deleting the plugin if local copies were removed, so your pages keep their media.', 'loom-cloud-media-offload' ),
+		'button'   => __( 'Copy files back', 'loom-cloud-media-offload' ),
 		'total'    => $cmo_stats['offloaded'],
 		'primary'  => false,
 		'disabled' => 0 === $cmo_stats['offloaded'],
 	),
 );
 ?>
-<h2 class="cmo-panel-title"><?php esc_html_e( 'Health & Repair', 'cloud-media-offload' ); ?></h2>
-<p class="cmo-panel-intro"><?php esc_html_e( 'See where your media lives, fix broken cloud links, and move files between storage providers without breaking your pages.', 'cloud-media-offload' ); ?></p>
+<h2 class="cmo-panel-title"><?php esc_html_e( 'Health & Repair', 'loom-cloud-media-offload' ); ?></h2>
+<p class="cmo-panel-intro"><?php esc_html_e( 'See where your media lives, fix broken cloud links, and move files between storage providers without breaking your pages.', 'loom-cloud-media-offload' ); ?></p>
 
 <div class="cmo-stats">
 	<?php foreach ( $cmo_stat_cards as $cmo_card ) : ?>
@@ -86,7 +86,7 @@ $cmo_tasks = array(
 <?php if ( empty( $settings['auto_repair'] ) ) : ?>
 	<div class="cmo-status-banner is-warning">
 		<span class="dashicons dashicons-warning" aria-hidden="true"></span>
-		<span class="cmo-status-text"><?php esc_html_e( 'Automatic checks are off. Turn them on in the General tab so broken links are found and fixed without you.', 'cloud-media-offload' ); ?></span>
+		<span class="cmo-status-text"><?php esc_html_e( 'Automatic checks are off. Turn them on in the General tab so broken links are found and fixed without you.', 'loom-cloud-media-offload' ); ?></span>
 	</div>
 <?php endif; ?>
 
@@ -111,7 +111,7 @@ $cmo_tasks = array(
 <div class="cmo-progress" hidden>
 	<div class="cmo-progress-head">
 		<p class="cmo-progress-text" role="status" aria-live="polite"></p>
-		<button type="button" class="button cmo-stop-task"><?php esc_html_e( 'Stop', 'cloud-media-offload' ); ?></button>
+		<button type="button" class="button cmo-stop-task"><?php esc_html_e( 'Stop', 'loom-cloud-media-offload' ); ?></button>
 	</div>
 	<progress class="cmo-progress-bar" max="100" value="0"></progress>
 	<ul class="cmo-progress-messages"></ul>
@@ -119,40 +119,40 @@ $cmo_tasks = array(
 
 <div class="cmo-setup-help cmo-log">
 	<div class="cmo-log-head">
-		<h3><?php esc_html_e( 'Activity log', 'cloud-media-offload' ); ?></h3>
+		<h3><?php esc_html_e( 'Activity log', 'loom-cloud-media-offload' ); ?></h3>
 		<?php if ( $cmo_log ) : ?>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<?php wp_nonce_field( 'cmo_clear_log' ); ?>
 				<input type="hidden" name="action" value="cmo_clear_log">
-				<button type="submit" class="button-link"><?php esc_html_e( 'Clear log', 'cloud-media-offload' ); ?></button>
+				<button type="submit" class="button-link"><?php esc_html_e( 'Clear log', 'loom-cloud-media-offload' ); ?></button>
 			</form>
 		<?php endif; ?>
 	</div>
 
 	<?php if ( ! $cmo_log ) : ?>
-		<p class="cmo-field-help"><?php esc_html_e( 'Nothing has happened yet. Uploads, repairs and errors will be listed here.', 'cloud-media-offload' ); ?></p>
+		<p class="cmo-field-help"><?php esc_html_e( 'Nothing has happened yet. Uploads, repairs and errors will be listed here.', 'loom-cloud-media-offload' ); ?></p>
 	<?php else : ?>
 		<table class="widefat striped cmo-log-table">
 			<thead>
 				<tr>
-					<th scope="col"><?php esc_html_e( 'When', 'cloud-media-offload' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Status', 'cloud-media-offload' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Media', 'cloud-media-offload' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Details', 'cloud-media-offload' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'When', 'loom-cloud-media-offload' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Status', 'loom-cloud-media-offload' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Media', 'loom-cloud-media-offload' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Details', 'loom-cloud-media-offload' ); ?></th>
 				</tr>
 			</thead>
 			<tbody>
 				<?php
 				$cmo_level_labels = array(
-					'info'    => __( 'Done', 'cloud-media-offload' ),
-					'warning' => __( 'Warning', 'cloud-media-offload' ),
-					'error'   => __( 'Error', 'cloud-media-offload' ),
+					'info'    => __( 'Done', 'loom-cloud-media-offload' ),
+					'warning' => __( 'Warning', 'loom-cloud-media-offload' ),
+					'error'   => __( 'Error', 'loom-cloud-media-offload' ),
 				);
 				foreach ( $cmo_log as $cmo_entry ) :
 					$cmo_level = isset( $cmo_level_labels[ $cmo_entry['level'] ] ) ? $cmo_entry['level'] : 'info';
 					?>
 					<tr>
-						<td><?php echo esc_html( sprintf( /* translators: %s: human time difference */ __( '%s ago', 'cloud-media-offload' ), human_time_diff( (int) $cmo_entry['time'] ) ) ); ?></td>
+						<td><?php echo esc_html( sprintf( /* translators: %s: human time difference */ __( '%s ago', 'loom-cloud-media-offload' ), human_time_diff( (int) $cmo_entry['time'] ) ) ); ?></td>
 						<td><span class="cmo-badge cmo-badge-<?php echo esc_attr( $cmo_level ); ?>"><?php echo esc_html( $cmo_level_labels[ $cmo_level ] ); ?></span></td>
 						<td>
 							<?php

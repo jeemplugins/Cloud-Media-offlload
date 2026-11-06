@@ -85,7 +85,7 @@ final class CMO_Repair {
 		if ( ! $record ) {
 			return array(
 				'outcome' => 'skipped',
-				'message' => __( 'Not offloaded.', 'cloud-media-offload' ),
+				'message' => __( 'Not offloaded.', 'loom-cloud-media-offload' ),
 			);
 		}
 
@@ -146,7 +146,7 @@ final class CMO_Repair {
 				if ( true !== $check && ! is_file( $local ) && $file['id'] ) {
 					$restored = $provider->download( $file['id'], $local );
 					if ( true === $restored ) {
-						CMO_Logger::log( 'info', __( 'Cloud link is broken, so the file was copied back to this server and is served from here.', 'cloud-media-offload' ), $attachment_id );
+						CMO_Logger::log( 'info', __( 'Cloud link is broken, so the file was copied back to this server and is served from here.', 'loom-cloud-media-offload' ), $attachment_id );
 					}
 				}
 			}
@@ -172,9 +172,9 @@ final class CMO_Repair {
 		if ( $broken ) {
 			$message = sprintf(
 				/* translators: 1: number of files, 2: reason */
-				__( '%1$d file(s) could not be repaired; the local copy is served where available. %2$s', 'cloud-media-offload' ),
+				__( '%1$d file(s) could not be repaired; the local copy is served where available. %2$s', 'loom-cloud-media-offload' ),
 				$broken,
-				$provider ? $reason : __( 'The storage provider is not connected, so only the links could be checked.', 'cloud-media-offload' )
+				$provider ? $reason : __( 'The storage provider is not connected, so only the links could be checked.', 'loom-cloud-media-offload' )
 			);
 			CMO_Logger::log( 'error', $message, $attachment_id );
 			return array(
@@ -187,7 +187,7 @@ final class CMO_Repair {
 
 		if ( $fixed ) {
 			/* translators: %d: number of files */
-			$message = sprintf( __( 'Repaired %d file(s).', 'cloud-media-offload' ), $fixed );
+			$message = sprintf( __( 'Repaired %d file(s).', 'loom-cloud-media-offload' ), $fixed );
 			CMO_Logger::log( 'info', $message, $attachment_id );
 			return array(
 				'outcome' => 'repaired',
@@ -221,7 +221,7 @@ final class CMO_Repair {
 			return array(
 				'outcome' => 'failed',
 				/* translators: %s: provider name */
-				'message' => sprintf( __( '%s is not connected.', 'cloud-media-offload' ), CMO_Settings::label( $record['provider'] ) ),
+				'message' => sprintf( __( '%s is not connected.', 'loom-cloud-media-offload' ), CMO_Settings::label( $record['provider'] ) ),
 			);
 		}
 
@@ -285,7 +285,7 @@ final class CMO_Repair {
 		}
 		return array(
 			'outcome' => 'failed',
-			'message' => __( 'Unknown task.', 'cloud-media-offload' ),
+			'message' => __( 'Unknown task.', 'loom-cloud-media-offload' ),
 		);
 	}
 
@@ -435,7 +435,7 @@ final class CMO_Repair {
 		// A valid 1x1 transparent PNG.
 		$png = base64_decode( 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
 		if ( ! $temp || false === file_put_contents( $temp, $png ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
-			return new WP_Error( 'cmo_temp_failed', __( 'Could not create a temporary test file on this server.', 'cloud-media-offload' ) );
+			return new WP_Error( 'cmo_temp_failed', __( 'Could not create a temporary test file on this server.', 'loom-cloud-media-offload' ) );
 		}
 
 		$result = $provider->upload( $temp, 'cmo-connection-test/' . wp_generate_password( 12, false ) . '.png', 'image/png' );
@@ -452,7 +452,7 @@ final class CMO_Repair {
 				'cmo_public_url_failed',
 				sprintf(
 					/* translators: %s: reason */
-					__( 'Uploading works, but visitors could not load the file from its public HTTPS link, so images would break. %s', 'cloud-media-offload' ),
+					__( 'Uploading works, but visitors could not load the file from its public HTTPS link, so images would break. %s', 'loom-cloud-media-offload' ),
 					$check->get_error_message()
 				)
 			);

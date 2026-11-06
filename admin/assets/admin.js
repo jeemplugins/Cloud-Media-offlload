@@ -1,4 +1,4 @@
-/* Cloud Media Offload - admin screen behavior */
+/* Loom Cloud Media Offload - admin screen behavior */
 ( function () {
 	'use strict';
 
