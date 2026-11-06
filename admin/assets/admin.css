@@ -1,0 +1,400 @@
+/* Cloud Media Offload - admin screen styles */
+
+.cmo-wrap {
+	max-width: 900px;
+	margin-top: 20px;
+}
+
+.cmo-header {
+	display: flex;
+	align-items: flex-start;
+	gap: 16px;
+	margin-bottom: 20px;
+}
+
+.cmo-header-icon {
+	font-size: 36px;
+	width: 36px;
+	height: 36px;
+	color: #2271b1;
+	flex-shrink: 0;
+	margin-top: 4px;
+}
+
+.cmo-header h1 {
+	margin: 0 0 4px;
+	padding: 0;
+}
+
+.cmo-tagline {
+	margin: 0;
+	color: #646970;
+	font-size: 14px;
+	max-width: 640px;
+}
+
+.cmo-notice.notice {
+	margin: 0 0 16px;
+}
+
+/* Provider overview strip */
+
+.cmo-overview {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 12px;
+	margin-bottom: 24px;
+}
+
+.cmo-overview-card {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+	padding: 14px 16px;
+	text-decoration: none;
+	color: #1d2327;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cmo-overview-card:hover,
+.cmo-overview-card:focus {
+	border-color: #2271b1;
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+	color: #1d2327;
+}
+
+.cmo-overview-card.is-active {
+	border-color: #2271b1;
+	box-shadow: 0 0 0 1px #2271b1;
+}
+
+.cmo-overview-card .dashicons {
+	font-size: 22px;
+	width: 22px;
+	height: 22px;
+	color: #646970;
+}
+
+.cmo-overview-card.is-connected .dashicons,
+.cmo-overview-card.is-active .dashicons {
+	color: #2271b1;
+}
+
+.cmo-overview-name {
+	font-weight: 600;
+	font-size: 13px;
+}
+
+.cmo-overview-status {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
+	color: #646970;
+}
+
+.cmo-dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: #c3c4c7;
+	display: inline-block;
+}
+
+.cmo-dot-connected {
+	background: #00a32a;
+}
+
+.cmo-dot-active {
+	background: #2271b1;
+}
+
+.cmo-dot-off {
+	background: #c3c4c7;
+}
+
+/* Tabs */
+
+.cmo-tabs {
+	display: flex;
+	gap: 4px;
+	border-bottom: 1px solid #dcdcde;
+	margin-bottom: 0;
+}
+
+.cmo-tab {
+	display: inline-block;
+	padding: 10px 16px;
+	text-decoration: none;
+	font-weight: 500;
+	font-size: 14px;
+	color: #50575e;
+	border: 1px solid transparent;
+	border-bottom: none;
+	border-radius: 6px 6px 0 0;
+	margin-bottom: -1px;
+}
+
+.cmo-tab:hover {
+	color: #2271b1;
+}
+
+.cmo-tab.is-active {
+	color: #1d2327;
+	background: #fff;
+	border-color: #dcdcde;
+	border-bottom-color: #fff;
+}
+
+/* Panel */
+
+.cmo-panel {
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-top: none;
+	border-radius: 0 0 8px 8px;
+	padding: 28px 32px;
+}
+
+.cmo-panel-title {
+	margin-top: 0;
+	margin-bottom: 6px;
+	font-size: 18px;
+}
+
+.cmo-panel-intro {
+	color: #646970;
+	max-width: 640px;
+	margin-top: 0;
+	margin-bottom: 24px;
+}
+
+/* Fields */
+
+.cmo-field-row {
+	margin-bottom: 20px;
+	max-width: 520px;
+}
+
+.cmo-field-row > label {
+	display: block;
+	font-weight: 600;
+	margin-bottom: 6px;
+}
+
+.cmo-field-row-checkbox > label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: 600;
+}
+
+.cmo-field-help {
+	margin: 6px 0 0;
+	color: #646970;
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+.cmo-secret-input,
+.cmo-copy-input {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}
+
+.cmo-secret-input input,
+.cmo-copy-input input {
+	flex: 1;
+}
+
+.cmo-advanced {
+	margin: 4px 0 24px;
+	border: 1px solid #e0e0e0;
+	border-radius: 6px;
+	padding: 4px 16px;
+	background: #f9f9f9;
+}
+
+.cmo-advanced summary {
+	cursor: pointer;
+	padding: 10px 0;
+	font-weight: 600;
+	color: #2271b1;
+}
+
+.cmo-advanced[open] summary {
+	margin-bottom: 8px;
+}
+
+/* Provider picker (radio cards) */
+
+.cmo-provider-picker {
+	border: 0;
+	margin: 0 0 4px;
+	padding: 0;
+	display: grid;
+	gap: 10px;
+	max-width: 520px;
+}
+
+.cmo-radio-card {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	border: 1px solid #dcdcde;
+	border-radius: 6px;
+	padding: 12px 14px;
+	cursor: pointer;
+}
+
+.cmo-radio-card:has(input:checked) {
+	border-color: #2271b1;
+	background: #f0f6fc;
+}
+
+.cmo-radio-card input[type="radio"] {
+	margin: 0;
+}
+
+.cmo-radio-card-label {
+	flex: 1;
+	font-weight: 500;
+}
+
+.cmo-radio-card-status {
+	font-size: 12px;
+	padding: 2px 8px;
+	border-radius: 10px;
+	background: #f0f0f1;
+	color: #646970;
+}
+
+.cmo-radio-card-status.is-connected {
+	background: #edfaef;
+	color: #00762c;
+}
+
+/* OAuth status banner */
+
+.cmo-status-banner {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 12px 16px;
+	border-radius: 6px;
+	margin-bottom: 24px;
+	max-width: 620px;
+}
+
+.cmo-status-banner.is-connected {
+	background: #edfaef;
+	color: #00762c;
+}
+
+.cmo-status-banner.is-off {
+	background: #f6f7f7;
+	color: #646970;
+}
+
+.cmo-status-banner .dashicons {
+	flex-shrink: 0;
+}
+
+.cmo-status-text {
+	flex: 1;
+	font-weight: 500;
+}
+
+.cmo-disconnect-btn {
+	flex-shrink: 0;
+}
+
+/* Actions row */
+
+.cmo-actions {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.cmo-test-result {
+	font-size: 13px;
+	font-weight: 500;
+}
+
+.cmo-test-result.is-success {
+	color: #00762c;
+}
+
+.cmo-test-result.is-error {
+	color: #d63638;
+}
+
+/* Setup help */
+
+.cmo-setup-help {
+	margin-top: 32px;
+	padding-top: 24px;
+	border-top: 1px solid #f0f0f1;
+	max-width: 640px;
+}
+
+.cmo-setup-help h3 {
+	margin-top: 0;
+	font-size: 14px;
+}
+
+.cmo-setup-help ol {
+	margin: 0;
+	padding-left: 20px;
+	color: #3c434a;
+}
+
+.cmo-setup-help li {
+	margin-bottom: 8px;
+}
+
+/* Media Library "Storage" column badges */
+
+.cmo-badge {
+	display: inline-block;
+	font-size: 12px;
+	padding: 2px 8px;
+	border-radius: 10px;
+}
+
+.cmo-badge-local {
+	background: #f0f0f1;
+	color: #646970;
+}
+
+.cmo-badge-cloud {
+	background: #f0f6fc;
+	color: #2271b1;
+}
+
+@media (max-width: 782px) {
+	.cmo-overview {
+		grid-template-columns: repeat(2, 1fr);
+	}
+
+	.cmo-tabs {
+		flex-wrap: wrap;
+	}
+
+	.cmo-panel {
+		padding: 20px;
+	}
+
+	.cmo-secret-input,
+	.cmo-copy-input {
+		flex-direction: column;
+		align-items: stretch;
+	}
+}
