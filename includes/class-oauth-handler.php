@@ -145,9 +145,11 @@ final class CMO_OAuth_Handler {
 
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- state verified above.
 		if ( isset( $_GET['error'] ) ) {
-			$reason = isset( $_GET['error_description'] ) ? wp_unslash( $_GET['error_description'] ) : wp_unslash( $_GET['error'] );
+			$reason = isset( $_GET['error_description'] )
+				? sanitize_text_field( wp_unslash( $_GET['error_description'] ) )
+				: sanitize_text_field( wp_unslash( $_GET['error'] ) );
 			/* translators: %s: error message from the storage provider */
-			CMO_Admin_Page::add_notice( 'error', sprintf( __( 'Connection failed: %s', 'loom-cloud-media-offload' ), sanitize_text_field( $reason ) ) );
+			CMO_Admin_Page::add_notice( 'error', sprintf( __( 'Connection failed: %s', 'loom-cloud-media-offload' ), $reason ) );
 			$this->redirect_to_settings( $provider );
 		}
 

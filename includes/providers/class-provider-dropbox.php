@@ -103,7 +103,7 @@ final class CMO_Provider_Dropbox extends CMO_OAuth_Provider {
 		);
 
 		if ( $size <= self::CHUNK_SIZE ) {
-			$content = file_get_contents( $local_path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			$content = file_get_contents( $local_path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- reads a local upload (not a URL) as the request body.
 			if ( false === $content ) {
 				return new WP_Error( 'cmo_read_failed', __( 'Could not read local file.', 'loom-cloud-media-offload' ) );
 			}
@@ -137,16 +137,16 @@ final class CMO_Provider_Dropbox extends CMO_OAuth_Provider {
 	 * @return array|WP_Error Response of the finish call.
 	 */
 	private function session_upload( $local_path, $size, array $commit ) {
-		$handle = fopen( $local_path, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+		$handle = fopen( $local_path, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- streamed in chunks; WP_Filesystem has no partial-read API.
 		if ( false === $handle ) {
 			return new WP_Error( 'cmo_read_failed', __( 'Could not open local file for reading.', 'loom-cloud-media-offload' ) );
 		}
 
-		$chunk = (string) fread( $handle, self::CHUNK_SIZE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread
+		$chunk = (string) fread( $handle, self::CHUNK_SIZE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread -- streamed in chunks; WP_Filesystem has no partial-read API.
 		$start = $this->content_call( '/files/upload_session/start', array( 'close' => false ), $chunk );
 		$data  = CMO_Http::json( $start );
 		if ( ! CMO_Http::is_success( $start ) || empty( $data['session_id'] ) ) {
-			fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+			fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- streamed in chunks; WP_Filesystem has no partial-read API.
 			return CMO_Http::error( 'cmo_dropbox_upload_failed', __( 'Starting the Dropbox upload session', 'loom-cloud-media-offload' ), $start );
 		}
 
@@ -154,7 +154,7 @@ final class CMO_Provider_Dropbox extends CMO_OAuth_Provider {
 		$offset  = strlen( $chunk );
 
 		while ( $offset < $size ) {
-			$chunk = (string) fread( $handle, self::CHUNK_SIZE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread
+			$chunk = (string) fread( $handle, self::CHUNK_SIZE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread -- streamed in chunks; WP_Filesystem has no partial-read API.
 			if ( '' === $chunk ) {
 				break;
 			}
@@ -163,7 +163,7 @@ final class CMO_Provider_Dropbox extends CMO_OAuth_Provider {
 				'offset'     => $offset,
 			);
 			if ( $offset + strlen( $chunk ) >= $size ) {
-				fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+				fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- streamed in chunks; WP_Filesystem has no partial-read API.
 				return $this->content_call(
 					'/files/upload_session/finish',
 					array(
@@ -175,13 +175,13 @@ final class CMO_Provider_Dropbox extends CMO_OAuth_Provider {
 			}
 			$append = $this->content_call( '/files/upload_session/append_v2', array( 'cursor' => $cursor ), $chunk );
 			if ( ! CMO_Http::is_success( $append ) ) {
-				fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+				fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- streamed in chunks; WP_Filesystem has no partial-read API.
 				return CMO_Http::error( 'cmo_dropbox_upload_failed', __( 'Dropbox upload', 'loom-cloud-media-offload' ), $append );
 			}
 			$offset += strlen( $chunk );
 		}
 
-		fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- streamed in chunks; WP_Filesystem has no partial-read API.
 		return $this->content_call(
 			'/files/upload_session/finish',
 			array(

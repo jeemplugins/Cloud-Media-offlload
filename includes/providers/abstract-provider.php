@@ -14,6 +14,30 @@ abstract class CMO_Provider_Base implements CMO_Provider_Interface {
 	const CHUNK_SIZE = 10485760; // 10 MiB.
 
 	/**
+	 * WordPress's direct filesystem class, for files PHP itself writes in
+	 * the uploads folder (downloads, temporary files). FTP/SSH credentials
+	 * are never needed there, so the direct method is always the right one.
+	 *
+	 * @return WP_Filesystem_Direct
+	 */
+	public static function filesystem() {
+		static $filesystem = null;
+		if ( null === $filesystem ) {
+			require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
+			require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
+			// Normally defined by WP_Filesystem(); the direct class needs them for chmod.
+			if ( ! defined( 'FS_CHMOD_DIR' ) ) {
+				define( 'FS_CHMOD_DIR', ( fileperms( ABSPATH ) & 0777 | 0755 ) );
+			}
+			if ( ! defined( 'FS_CHMOD_FILE' ) ) {
+				define( 'FS_CHMOD_FILE', ( fileperms( ABSPATH . 'index.php' ) & 0777 | 0644 ) );
+			}
+			$filesystem = new WP_Filesystem_Direct( null );
+		}
+		return $filesystem;
+	}
+
+	/**
 	 * Normalises a relative path and rejects traversal segments.
 	 *
 	 * @param string $path
@@ -65,7 +89,7 @@ abstract class CMO_Provider_Base implements CMO_Provider_Interface {
 			return $error;
 		}
 
-		if ( ! file_exists( $temp ) || ! @rename( $temp, $local_path ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		if ( ! file_exists( $temp ) || ! self::filesystem()->move( $temp, $local_path, true ) ) {
 			if ( file_exists( $temp ) ) {
 				wp_delete_file( $temp );
 			}

@@ -72,8 +72,10 @@ final class CMO_Provider_S3 extends CMO_Provider_Base {
 			return $this->endpoint_host;
 		}
 		if ( $this->path_style ) {
+			// phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Amazon S3 API host for the bucket the site owner configures (declared under "External services" in readme.txt); not a plugin asset.
 			return 's3.' . $this->region . '.amazonaws.com';
 		}
+		// phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Amazon S3 API host for the bucket the site owner configures (declared under "External services" in readme.txt); not a plugin asset.
 		return $this->bucket . '.s3.' . $this->region . '.amazonaws.com';
 	}
 
@@ -180,7 +182,7 @@ final class CMO_Provider_S3 extends CMO_Provider_Base {
 		if ( $size > (int) apply_filters( 'cmo_s3_multipart_threshold', self::MULTIPART_THRESHOLD ) ) {
 			$result = $this->multipart_upload( $local_path, $key, $mime_type, $size );
 		} else {
-			$payload = file_get_contents( $local_path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			$payload = file_get_contents( $local_path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- reads a local upload (not a URL) as the request body.
 			if ( false === $payload ) {
 				return new WP_Error( 'cmo_read_failed', __( 'Could not read local file.', 'loom-cloud-media-offload' ) );
 			}
@@ -212,7 +214,7 @@ final class CMO_Provider_S3 extends CMO_Provider_Base {
 		}
 		$upload_id = html_entity_decode( $match[1], ENT_QUOTES | ENT_XML1, 'UTF-8' );
 
-		$handle = fopen( $local_path, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+		$handle = fopen( $local_path, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- streamed in chunks; WP_Filesystem has no partial-read API.
 		if ( false === $handle ) {
 			$this->request( 'DELETE', $key, '', array(), array( 'uploadId' => $upload_id ) );
 			return new WP_Error( 'cmo_read_failed', __( 'Could not open local file for reading.', 'loom-cloud-media-offload' ) );
@@ -223,7 +225,7 @@ final class CMO_Provider_S3 extends CMO_Provider_Base {
 		$error  = null;
 
 		while ( ! feof( $handle ) ) {
-			$chunk = fread( $handle, self::PART_SIZE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread
+			$chunk = fread( $handle, self::PART_SIZE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread -- streamed in chunks; WP_Filesystem has no partial-read API.
 			if ( false === $chunk ) {
 				$error = new WP_Error( 'cmo_read_failed', __( 'Could not read local file.', 'loom-cloud-media-offload' ) );
 				break;
@@ -249,7 +251,7 @@ final class CMO_Provider_S3 extends CMO_Provider_Base {
 			$parts[ $number ] = is_array( $etag ) ? end( $etag ) : $etag;
 			$number++;
 		}
-		fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- streamed in chunks; WP_Filesystem has no partial-read API.
 
 		if ( null === $error ) {
 			$xml = '<CompleteMultipartUpload>';
@@ -298,7 +300,7 @@ final class CMO_Provider_S3 extends CMO_Provider_Base {
 			}
 			return CMO_Http::error( 'cmo_download_failed', __( 'S3 download', 'loom-cloud-media-offload' ), $response );
 		}
-		if ( ! @rename( $temp, $local_path ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		if ( ! self::filesystem()->move( $temp, $local_path, true ) ) {
 			wp_delete_file( $temp );
 			return new WP_Error( 'cmo_write_failed', __( 'Could not write the downloaded file to disk.', 'loom-cloud-media-offload' ) );
 		}

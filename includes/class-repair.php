@@ -434,7 +434,7 @@ final class CMO_Repair {
 		$temp = wp_tempnam( 'cmo-test.png' );
 		// A valid 1x1 transparent PNG.
 		$png = base64_decode( 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
-		if ( ! $temp || false === file_put_contents( $temp, $png ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		if ( ! $temp || ! CMO_Provider_Base::filesystem()->put_contents( $temp, $png ) ) {
 			return new WP_Error( 'cmo_temp_failed', __( 'Could not create a temporary test file on this server.', 'loom-cloud-media-offload' ) );
 		}
 

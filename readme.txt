@@ -2,9 +2,9 @@
 Contributors: jeemplugins
 Tags: offload media, amazon s3, cloud storage, cloudflare r2, google drive
 Requires at least: 5.5
-Tested up to: 6.9
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -132,6 +132,13 @@ In your WordPress database, encrypted with AES-256-GCM. To use your own encrypti
 
 == Changelog ==
 
+= 1.2.1 =
+* Passes the WordPress.org Plugin Check with no errors or warnings.
+* Tested up to WordPress 7.1.
+* Downloads and temporary files now use the WordPress filesystem API.
+* Removed manual translation loading (WordPress.org loads translations automatically) and the unused Domain Path header.
+* OAuth error messages are sanitised as soon as they are read; uninstall uses delete_post_meta_by_key().
+
 = 1.2.0 =
 * Renamed to Loom Cloud Media Offload. New plugin page, author details, and Settings, Documentation and Support links on the Plugins screen.
 * Security fix: with "Delete the local copy" on, a new upload with the same file name could overwrite, and later delete, another file's cloud copy. Same-name uploads now get a unique name, overwrites are refused, and shared cloud files are never deleted.
@@ -151,6 +158,9 @@ In your WordPress database, encrypted with AES-256-GCM. To use your own encrypti
 * First release: Amazon S3 (and S3-compatible), Google Drive, Dropbox and OneDrive.
 
 == Upgrade Notice ==
+
+= 1.2.1 =
+WordPress.org Plugin Check clean-up and WordPress 7.1 compatibility. No settings change.
 
 = 1.2.0 =
 Security fix for sites using "Delete the local copy": files with the same name could overwrite each other in the cloud. Update recommended.

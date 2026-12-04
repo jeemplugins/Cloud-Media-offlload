@@ -17,6 +17,7 @@ then deletes the old copy.
 |---|---|
 | 1.0.0 | Original upload (commit deb43e8, unmodified) |
 | 1.1.0 | Hardening: HTTPS-only HTTP layer, AES-256-GCM secrets, PKCE OAuth, verification, self-repair, Health & Repair tab, safe provider moves, content URL rewriting, chunked uploads, many provider bug fixes (commit c54d261) |
+| 1.2.1 | WordPress.org Plugin Check clean (0 errors/warnings), tested up to WordPress 7.1, WP filesystem API for downloads |
 | 1.2.0 | Renamed to Loom Cloud Media Offload; security fix for same-name files overwriting each other in the cloud; design-audit and consistency fixes; preconnect hint; new readme and user guide (commits 7a895a9, 9434a48) |
 
 ## Code map
@@ -31,7 +32,7 @@ then deletes the old copy.
 - Data keys (unchanged since 1.0 for compatibility): option `cmo_settings`, post meta `_cmo_offload`, `_cmo_file`, `_cmo_health`, `_cmo_pending`.
 
 ## Quality evidence
-- 68 integration tests pass on WordPress 6.9 (`php tests/integration.php /path/to/wordpress`), with S3 and Dropbox simulated. Not yet tested against live provider accounts.
+- 68 integration tests pass on WordPress 7.1.5 and 6.9.11 (`php tests/integration.php /path/to/wordpress`), with S3 and Dropbox simulated. Not yet tested against live provider accounts.
 - Security review: one medium finding (same-name overwrite), fixed with regression tests. `docs/security-audit.md`.
 - Design audit: approve with changes, all applied. `reviews/audit-as-design-eng.md`.
 - UI consistency verification by a separate checker, calibrated with a planted difference; findings fixed.

@@ -30,6 +30,14 @@ The suite runs against a real WordPress install with S3 and Dropbox simulated th
 
 Files in `.distignore` (tests and repository files) are left out of release zips.
 
+Before a release, run [Plugin Check](https://github.com/WordPress/plugin-check) on the release build (the plugin folder with `.distignore` entries removed):
+
+```
+wp plugin check loom-cloud-media-offload --include-low-severity-errors
+```
+
+It must report no errors. The two S3 host strings carry a documented `phpcs:ignore` for the Offloading sniff: they are the storage API the site owner configures (declared under "External services" in readme.txt), not plugin assets.
+
 ## License
 
 Copyright (C) 2026 Jassim Mohammad.
