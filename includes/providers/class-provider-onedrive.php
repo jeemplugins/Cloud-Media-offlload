@@ -92,7 +92,7 @@ final class CMO_Provider_OneDrive extends CMO_OAuth_Provider {
 	 * @return array|WP_Error The final driveItem.
 	 */
 	private function upload_chunks( $upload_url, $local_path, $size ) {
-		$handle = fopen( $local_path, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+		$handle = fopen( $local_path, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- streamed in chunks; WP_Filesystem has no partial-read API.
 		if ( false === $handle ) {
 			return new WP_Error( 'cmo_read_failed', __( 'Could not open local file for reading.', 'loom-cloud-media-offload' ) );
 		}
@@ -101,9 +101,9 @@ final class CMO_Provider_OneDrive extends CMO_OAuth_Provider {
 		$offset = 0;
 
 		while ( $offset < $size ) {
-			$chunk = fread( $handle, (int) min( self::CHUNK_SIZE, $size - $offset ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread
+			$chunk = fread( $handle, (int) min( self::CHUNK_SIZE, $size - $offset ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread -- streamed in chunks; WP_Filesystem has no partial-read API.
 			if ( false === $chunk || '' === $chunk ) {
-				fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+				fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- streamed in chunks; WP_Filesystem has no partial-read API.
 				return new WP_Error( 'cmo_read_failed', __( 'Could not read local file.', 'loom-cloud-media-offload' ) );
 			}
 
@@ -120,7 +120,7 @@ final class CMO_Provider_OneDrive extends CMO_OAuth_Provider {
 				)
 			);
 			if ( ! CMO_Http::is_success( $response ) ) {
-				fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+				fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- streamed in chunks; WP_Filesystem has no partial-read API.
 				return CMO_Http::error( 'cmo_onedrive_upload_failed', __( 'OneDrive upload', 'loom-cloud-media-offload' ), $response );
 			}
 			if ( in_array( (int) wp_remote_retrieve_response_code( $response ), array( 200, 201 ), true ) ) {
@@ -129,7 +129,7 @@ final class CMO_Provider_OneDrive extends CMO_OAuth_Provider {
 			$offset += strlen( $chunk );
 		}
 
-		fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- streamed in chunks; WP_Filesystem has no partial-read API.
 
 		if ( empty( $item['id'] ) ) {
 			return new WP_Error( 'cmo_onedrive_upload_failed', __( 'OneDrive upload did not return a file ID.', 'loom-cloud-media-offload' ) );

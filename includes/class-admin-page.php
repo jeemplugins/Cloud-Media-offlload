@@ -284,10 +284,6 @@ final class CMO_Admin_Page {
 			wp_send_json_error( array( 'message' => __( 'Choose and connect a storage provider on the General tab first.', 'loom-cloud-media-offload' ) ) );
 		}
 
-		if ( function_exists( 'set_time_limit' ) ) {
-			@set_time_limit( 120 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
-		}
-
 		$result          = CMO_Repair::instance()->batch( $task, $cursor );
 		$result['stats'] = CMO_Repair::instance()->stats();
 		wp_send_json_success( $result );

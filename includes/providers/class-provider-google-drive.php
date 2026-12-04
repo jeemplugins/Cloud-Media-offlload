@@ -100,7 +100,7 @@ final class CMO_Provider_Google_Drive extends CMO_OAuth_Provider {
 	 * @return array|WP_Error Decoded file resource.
 	 */
 	private function upload_chunks( $session_url, $local_path, $size ) {
-		$handle = fopen( $local_path, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+		$handle = fopen( $local_path, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- streamed in chunks; WP_Filesystem has no partial-read API.
 		if ( false === $handle ) {
 			return new WP_Error( 'cmo_read_failed', __( 'Could not open local file for reading.', 'loom-cloud-media-offload' ) );
 		}
@@ -109,7 +109,7 @@ final class CMO_Provider_Google_Drive extends CMO_OAuth_Provider {
 		$result = new WP_Error( 'cmo_gdrive_upload_failed', __( 'Google Drive upload did not return a file ID.', 'loom-cloud-media-offload' ) );
 
 		do {
-			$chunk = (string) fread( $handle, self::CHUNK_SIZE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread
+			$chunk = (string) fread( $handle, self::CHUNK_SIZE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread -- streamed in chunks; WP_Filesystem has no partial-read API.
 			$len   = strlen( $chunk );
 			$range = $size > 0 ? 'bytes ' . $offset . '-' . ( $offset + $len - 1 ) . '/' . $size : 'bytes */0';
 
@@ -137,7 +137,7 @@ final class CMO_Provider_Google_Drive extends CMO_OAuth_Provider {
 			break;
 		} while ( $offset < $size );
 
-		fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- streamed in chunks; WP_Filesystem has no partial-read API.
 		return $result;
 	}
 

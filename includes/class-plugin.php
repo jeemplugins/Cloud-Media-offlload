@@ -29,8 +29,6 @@ final class CMO_Plugin {
 	}
 
 	public function init() {
-		load_plugin_textdomain( 'loom-cloud-media-offload', false, dirname( plugin_basename( CMO_PLUGIN_FILE ) ) . '/languages' );
-
 		new CMO_OAuth_Handler();
 		CMO_Media_Offload::instance()->register();
 		CMO_Repair::instance()->register();
