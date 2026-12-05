@@ -51,9 +51,10 @@ Before your site uses a cloud copy, Loom loads it from its public HTTPS link, ex
 
 = Full guide and support =
 
-* Step-by-step guide: [jeemplugins.com/loom-cloud-media-offload](https://jeemplugins.com/loom-cloud-media-offload)
+* Step-by-step guide: [jeemplugins.com/cloud-media-offload](https://jeemplugins.com/cloud-media-offload)
 * Support: loomcloud.media@jeemplugins.com
-* Author: Jassim Mohammad, jassim.mohammad@jeemplugins.com
+* Author: jeemplugins.com
+* Contact: jassim.mohammad@jeemplugins.com
 
 == External services ==
 

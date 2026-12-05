@@ -340,6 +340,6 @@ The repository includes an integration suite that runs against a disposable Word
 
 ## Get help
 
-Email **loomcloud.media@jeemplugins.com** for support, or contact the author, Jassim Mohammad, at **jassim.mohammad@jeemplugins.com**. The latest version and documentation are at [jeemplugins.com/loom-cloud-media-offload](https://jeemplugins.com/loom-cloud-media-offload).
+Email **loomcloud.media@jeemplugins.com** for support, or contact the author, jeemplugins.com, at **jassim.mohammad@jeemplugins.com**. The latest version and documentation are at [jeemplugins.com/cloud-media-offload](https://jeemplugins.com/cloud-media-offload).
 
 If something is unclear, write to us. We read every message.

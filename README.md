@@ -7,7 +7,7 @@ A WordPress plugin that moves your Media Library to Amazon S3 (and S3-compatible
 - **Self-repairing.** Broken links fall back to the local copy and are fixed by an hourly check.
 - **Safe moves.** Switching provider copies, checks, switches, then deletes the old copy.
 
-Author: **Jassim Mohammad** · Plugin page: [jeemplugins.com/loom-cloud-media-offload](https://jeemplugins.com/loom-cloud-media-offload) · Support: loomcloud.media@jeemplugins.com · Author contact: jassim.mohammad@jeemplugins.com
+Author: **jeemplugins.com** · Plugin page: [jeemplugins.com/cloud-media-offload](https://jeemplugins.com/cloud-media-offload) · Support: loomcloud.media@jeemplugins.com · Author contact: jassim.mohammad@jeemplugins.com
 
 ## Documentation
 
