@@ -3,7 +3,7 @@
  * Plugin Name:       Loom Cloud Media Offload
  * Plugin URI:        https://jeemplugins.com/cloud-media-offload
  * Description:       Offloads WordPress media library uploads to Amazon S3 (or S3-compatible storage), Google Drive, Dropbox, or Microsoft OneDrive over HTTPS only, verifies every file before serving it, and repairs broken links automatically.
- * Version:           1.2.1
+ * Version:           1.2.2
  * Requires at least: 5.5
  * Requires PHP:      7.4
  * Author:            jeemplugins.com
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'CMO_VERSION', '1.2.1' );
+define( 'CMO_VERSION', '1.2.2' );
 define( 'CMO_MIN_PHP', '7.4' );
 define( 'CMO_PLUGIN_FILE', __FILE__ );
 define( 'CMO_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );

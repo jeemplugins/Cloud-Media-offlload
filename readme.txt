@@ -4,7 +4,7 @@ Tags: offload media, amazon s3, cloud storage, cloudflare r2, google drive
 Requires at least: 5.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -133,6 +133,10 @@ In your WordPress database, encrypted with AES-256-GCM. To use your own encrypti
 
 == Changelog ==
 
+= 1.2.2 =
+* New plugin page: jeemplugins.com/cloud-media-offload (Settings screen link and readme updated).
+* Author is now jeemplugins.com, with a contact address in the plugin header and readme.
+
 = 1.2.1 =
 * Passes the WordPress.org Plugin Check with no errors or warnings.
 * Tested up to WordPress 7.1.
@@ -159,6 +163,9 @@ In your WordPress database, encrypted with AES-256-GCM. To use your own encrypti
 * First release: Amazon S3 (and S3-compatible), Google Drive, Dropbox and OneDrive.
 
 == Upgrade Notice ==
+
+= 1.2.2 =
+New plugin page and author details. No code or settings change.
 
 = 1.2.1 =
 WordPress.org Plugin Check clean-up and WordPress 7.1 compatibility. No settings change.
