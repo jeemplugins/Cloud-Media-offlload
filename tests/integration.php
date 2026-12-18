@@ -621,6 +621,142 @@ check( CMO_Repair::instance()->stats()['tampered'] === 0, 'no tampered records r
 wp_delete_attachment( $sid2, true );
 
 /* ------------------------------------------------------------------------ */
+section( 'Download a backup: media, active theme and settings' );
+
+CMO_Settings::update_settings(
+	array(
+		'general_form'    => '1',
+		'active_provider' => 's3',
+		'delete_local'    => '1',
+		'auto_repair'     => '1',
+	)
+);
+$cloud->block_all_public = false;
+$cloud->fail_uploads     = false;
+$in_cloud                = make_image( 'backup-cloud.jpg', 500, 400 );
+check( ! is_file( get_attached_file( $in_cloud ) ), 'setup: one image exists only in the cloud' );
+CMO_Settings::update_settings(
+	array(
+		'general_form'    => '1',
+		'active_provider' => '',
+		'delete_local'    => '1',
+		'auto_repair'     => '1',
+	)
+);
+$on_server = make_image( 'backup-local.jpg', 300, 200 );
+$gone      = make_image( 'backup-gone.jpg', 300, 200 );
+wp_delete_file( get_attached_file( $gone ) );
+CMO_Settings::update_settings(
+	array(
+		'general_form'    => '1',
+		'active_provider' => 's3',
+		'delete_local'    => '1',
+		'auto_repair'     => '1',
+	)
+);
+
+$job = CMO_Backup::start(
+	array(
+		'media'    => true,
+		'theme'    => true,
+		'settings' => true,
+	)
+);
+check( ! is_wp_error( $job ) && 'running' === $job['status'], 'a backup job starts' );
+$guard = 0;
+do {
+	$job = CMO_Backup::step();
+} while ( ! is_wp_error( $job ) && 'running' === $job['status'] && ++$guard < 500 );
+check( ! is_wp_error( $job ) && 'done' === $job['status'], 'the backup finishes in batches' );
+
+$zip_path = CMO_Backup::file_path( $job );
+$zip      = new ZipArchive();
+check( true === $zip->open( $zip_path ), 'the backup is a readable zip' );
+$names = array();
+for ( $i = 0; $i < $zip->numFiles; $i++ ) {
+	$names[] = $zip->getNameIndex( $i );
+}
+$cloud_rel = $media->main_rel( $in_cloud );
+check( in_array( 'media/' . $cloud_rel, $names, true ), 'a file stored only in the cloud is fetched into the backup' );
+check( in_array( 'media/' . $media->main_rel( $on_server ), $names, true ), 'a file on this server is in the backup' );
+check( (bool) preg_grep( '#^media/.+-150x150\.jpg$#', $names ), 'generated image sizes are included' );
+$theme = wp_get_theme();
+check( in_array( 'themes/' . $theme->get_stylesheet() . '/style.css', $names, true ), 'the active theme is included' );
+if ( $theme->get_template() !== $theme->get_stylesheet() ) {
+	check( in_array( 'themes/' . $theme->get_template() . '/style.css', $names, true ), 'the parent theme is included' );
+}
+$settings_json = $zip->getFromName( 'settings/settings.json' );
+check( false !== $settings_json && false === strpos( $settings_json, 'secret_key' ) && false === strpos( $settings_json, 'refresh_token' ) && false !== strpos( $settings_json, 'media-bucket' ), 'settings are included without secret keys or tokens' );
+$info = json_decode( (string) $zip->getFromName( 'backup-info.json' ), true );
+$missing_files = is_array( $info ) ? array_column( $info['missing'], 'reason', 'file' ) : array();
+check( isset( $missing_files[ $media->main_rel( $gone ) ] ) && false !== strpos( $missing_files[ $media->main_rel( $gone ) ], 'not stored in the cloud' ), 'a file that exists nowhere is listed with the reason, not silently skipped' );
+check( $zip->getFromName( 'media/' . $cloud_rel ) === $cloud->get_object_for_test( 's3', $cloud_rel ), 'the fetched cloud file is byte-for-byte correct' );
+$zip->close();
+check( ! is_file( get_attached_file( $in_cloud ) ), 'fetching for the backup leaves no extra files on the server' );
+
+$dir = dirname( $zip_path );
+check( is_file( $dir . '/index.php' ) && is_file( $dir . '/.htaccess' ) && 32 <= strlen( pathinfo( $zip_path, PATHINFO_FILENAME ) ), 'the backup folder blocks listing and direct access, and the file name is unguessable' );
+
+wp_set_current_user( 0 );
+check( is_wp_error( CMO_Backup::download_check() ), 'a logged-out visitor cannot download the backup' );
+wp_set_current_user( 1 );
+check( true === CMO_Backup::download_check(), 'an administrator can download the backup' );
+
+CMO_Backup::delete();
+check( ! is_file( $zip_path ) && ! CMO_Backup::get_job(), '"Delete backup" removes the file and the job' );
+
+$only_theme = CMO_Backup::start(
+	array(
+		'media'    => false,
+		'theme'    => true,
+		'settings' => false,
+	)
+);
+do {
+	$only_theme = CMO_Backup::step();
+} while ( ! is_wp_error( $only_theme ) && 'running' === $only_theme['status'] );
+$zip->open( CMO_Backup::file_path( $only_theme ) );
+check( false === $zip->locateName( 'settings/settings.json' ) && ! preg_grep( '#^media/#', array_map( array( $zip, 'getNameIndex' ), range( 0, $zip->numFiles - 1 ) ) ), 'unticked parts are left out' );
+$zip->close();
+update_option( CMO_Backup::OPTION, array_merge( CMO_Backup::get_job(), array( 'finished' => time() - 2 * DAY_IN_SECONDS ) ), false );
+CMO_Backup::cleanup();
+check( ! CMO_Backup::get_job(), 'backups older than 24 hours are deleted automatically' );
+
+// Large libraries are split into parts so no single zip is rewritten for minutes.
+add_filter( 'cmo_backup_part_size', $tiny_parts = function () { return 1; } );
+$cloud->fail_uploads = false;
+$split               = CMO_Backup::start(
+	array(
+		'media'    => true,
+		'theme'    => false,
+		'settings' => false,
+	)
+);
+do {
+	$split = CMO_Backup::step();
+} while ( ! is_wp_error( $split ) && 'running' === $split['status'] );
+remove_filter( 'cmo_backup_part_size', $tiny_parts );
+$part_count = count( $split['zips'] );
+$all_names  = array();
+$valid      = true;
+for ( $i = 0; $i < $part_count; $i++ ) {
+	$valid = $valid && true === $zip->open( CMO_Backup::file_path( $split, $i ) );
+	for ( $j = 0; $j < $zip->numFiles; $j++ ) {
+		$all_names[] = $zip->getNameIndex( $j );
+	}
+	$zip->close();
+}
+check( $part_count > 1 && $valid, 'a backup larger than the part size is split into several valid zips (' . $part_count . ')' );
+check( in_array( 'media/' . $media->main_rel( $in_cloud ), $all_names, true ) && in_array( 'backup-info.json', $all_names, true ), 'together the parts hold every file and the backup info' );
+check( true === CMO_Backup::download_check( $part_count - 1 ) && is_wp_error( CMO_Backup::download_check( $part_count ) ), 'each part can be downloaded; a part number that does not exist is refused' );
+$part_paths = array_map( function ( $i ) use ( $split ) { return CMO_Backup::file_path( $split, $i ); }, range( 0, $part_count - 1 ) );
+CMO_Backup::delete();
+check( ! array_filter( $part_paths, 'is_file' ), '"Delete backup" removes every part' );
+foreach ( array( $in_cloud, $on_server, $gone ) as $cleanup_id ) {
+	wp_delete_attachment( $cleanup_id, true );
+}
+
+/* ------------------------------------------------------------------------ */
 section( 'No plain-HTTP request was ever sent' );
 
 check( ! array_filter( $cloud->log, function ( $l ) { return 0 !== strpos( $l[1], 'https://' ); } ), 'all ' . count( $cloud->log ) . ' storage requests used HTTPS' );

@@ -19,6 +19,17 @@ foreach ( array( 'cmo_settings', 'cmo_log', 'cmo_version', 'cmo_health_cursor', 
 
 wp_clear_scheduled_hook( 'cmo_health_check' );
 wp_clear_scheduled_hook( 'cmo_integrity_check' );
+wp_clear_scheduled_hook( 'cmo_backup_cleanup' );
+delete_option( 'cmo_backup_job' );
+
+// Backup zips and their folder.
+$cmo_uploads    = wp_get_upload_dir();
+$cmo_backup_dir = trailingslashit( $cmo_uploads['basedir'] ) . 'loom-cloud-media-offload-backups';
+if ( is_dir( $cmo_backup_dir ) ) {
+	require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
+	require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
+	( new WP_Filesystem_Direct( null ) )->delete( $cmo_backup_dir, true );
+}
 
 wp_delete_file( trailingslashit( WP_CONTENT_DIR ) . '.loom-cloud-media-offload-records-signed.php' );
 

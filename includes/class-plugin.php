@@ -33,6 +33,7 @@ final class CMO_Plugin {
 		CMO_Media_Offload::instance()->register();
 		CMO_Repair::instance()->register();
 		CMO_Integrity::register();
+		CMO_Backup::register();
 
 		if ( is_admin() ) {
 			( new CMO_Admin_Page() )->register();

@@ -411,6 +411,39 @@
 	list-style: disc;
 }
 
+/* Download a backup */
+
+.cmo-backup {
+	align-items: flex-start;
+}
+
+.cmo-backup-parts {
+	display: grid;
+	gap: 6px;
+	margin: 10px 0 0;
+	padding: 0;
+	border: 0;
+}
+
+.cmo-backup-ready {
+	margin: 12px 0 8px;
+}
+
+.cmo-backup-buttons {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	flex-shrink: 0;
+}
+
+.cmo-backup-progress[hidden] {
+	display: none;
+}
+
+.cmo-backup-progress {
+	margin-top: 12px;
+}
+
 /* Status banner (provider tabs, Health & Repair) */
 
 .cmo-status-banner {

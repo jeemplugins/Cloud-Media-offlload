@@ -25,6 +25,10 @@ final class CMO_Admin_Page {
 		add_action( 'wp_ajax_cmo_tools_batch', array( $this, 'handle_tools_batch' ) );
 		add_action( 'wp_ajax_cmo_integrity_check', array( $this, 'handle_integrity_check' ) );
 		add_action( 'admin_post_cmo_trust_records', array( $this, 'handle_trust_records' ) );
+		add_action( 'wp_ajax_cmo_backup_start', array( $this, 'handle_backup_start' ) );
+		add_action( 'wp_ajax_cmo_backup_step', array( $this, 'handle_backup_step' ) );
+		add_action( 'admin_post_cmo_backup_download', array( $this, 'handle_backup_download' ) );
+		add_action( 'admin_post_cmo_backup_delete', array( $this, 'handle_backup_delete' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( CMO_PLUGIN_FILE ), array( $this, 'action_links' ) );
 		add_filter( 'plugin_row_meta', array( $this, 'row_meta' ), 10, 2 );
 		add_filter( 'admin_footer_text', array( $this, 'footer_text' ) );
@@ -151,6 +155,9 @@ final class CMO_Admin_Page {
 					'saveFirst'    => __( 'You have unsaved changes. Save them first: the test uses the saved settings.', 'loom-cloud-media-offload' ),
 					'running'      => __( 'Working... keep this page open.', 'loom-cloud-media-offload' ),
 					'checking'     => __( 'Checking...', 'loom-cloud-media-offload' ),
+					/* translators: 1: attachments processed, 2: total, 3: files added */
+					'backupProgress' => __( 'Adding media: %1$d of %2$d attachments (%3$d files so far)', 'loom-cloud-media-offload' ),
+					'backupPrep'     => __( 'Adding theme and settings...', 'loom-cloud-media-offload' ),
 					'noChange'     => __( 'Checked just now. No change since the last check.', 'loom-cloud-media-offload' ),
 					'saveFirstConnect' => __( 'You have unsaved changes. Save them first: Connect uses the saved app credentials.', 'loom-cloud-media-offload' ),
 					'stopped'      => __( 'Stopped.', 'loom-cloud-media-offload' ),
@@ -281,6 +288,72 @@ final class CMO_Admin_Page {
 				'message' => CMO_Integrity::summary( $result ),
 			)
 		);
+	}
+
+	public function handle_backup_start() {
+		$this->check_ajax();
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- checked in check_ajax().
+		$job = CMO_Backup::start(
+			array(
+				'media'    => ! empty( $_POST['media'] ),
+				'theme'    => ! empty( $_POST['theme'] ),
+				'settings' => ! empty( $_POST['settings'] ),
+			)
+		);
+		// phpcs:enable
+		if ( is_wp_error( $job ) ) {
+			wp_send_json_error( array( 'message' => $job->get_error_message() ) );
+		}
+		wp_send_json_success( self::backup_progress( $job ) );
+	}
+
+	public function handle_backup_step() {
+		$this->check_ajax();
+		$job = CMO_Backup::step();
+		if ( is_wp_error( $job ) ) {
+			wp_send_json_error( array( 'message' => $job->get_error_message() ) );
+		}
+		wp_send_json_success( self::backup_progress( $job ) );
+	}
+
+	/**
+	 * @param array $job
+	 * @return array What the progress bar needs; never the file name.
+	 */
+	private static function backup_progress( array $job ) {
+		return array(
+			'status'    => $job['status'],
+			'examined'  => (int) $job['examined'],
+			'total'     => (int) $job['total'],
+			'files'     => (int) $job['files'],
+			'missing'   => (int) $job['missing_n'],
+			'lowSpace'  => ! empty( $job['low_space'] ),
+			'size'      => isset( $job['size'] ) ? size_format( (int) $job['size'] ) : '',
+		);
+	}
+
+	public function handle_backup_download() {
+		check_admin_referer( 'cmo_backup_download' );
+		CMO_Backup::send( isset( $_GET['part'] ) ? absint( $_GET['part'] ) : 0 );
+	}
+
+	public function handle_backup_delete() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to do this.', 'loom-cloud-media-offload' ), 403 );
+		}
+		check_admin_referer( 'cmo_backup_delete' );
+		CMO_Backup::delete();
+		self::add_notice( 'success', __( 'Backup deleted.', 'loom-cloud-media-offload' ) );
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page' => self::PAGE_SLUG,
+					'tab'  => 'tools',
+				),
+				admin_url( 'admin.php' )
+			) . '#cmo-backup'
+		);
+		exit;
 	}
 
 	public function handle_trust_records() {

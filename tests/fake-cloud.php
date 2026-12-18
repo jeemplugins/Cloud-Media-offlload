@@ -30,6 +30,11 @@ class CMO_Test_Fake_Cloud {
 		add_filter( 'pre_http_request', array( $this, 'handle' ), 10, 3 );
 	}
 
+	public function get_object_for_test( $store, $key ) {
+		$object = $this->get( $store, $key );
+		return $object ? $object[0] : null;
+	}
+
 	public function list_keys( $store ) {
 		$keys = array();
 		foreach ( glob( $this->dir . '/*.meta' ) ?: array() as $meta_file ) {

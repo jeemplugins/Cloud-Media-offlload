@@ -317,6 +317,84 @@
 		} );
 	}
 
+	function setupBackup() {
+		var box = document.querySelector( '.cmo-backup' );
+		if ( ! box || ! config ) {
+			return;
+		}
+		var panel = box.querySelector( '.cmo-backup-progress' );
+		var text = panel.querySelector( '.cmo-progress-text' );
+		var bar = panel.querySelector( '.cmo-progress-bar' );
+		var buttons = box.querySelectorAll( '.cmo-backup-buttons button' );
+
+		function busy( on ) {
+			buttons.forEach( function ( b ) {
+				b.disabled = on;
+			} );
+			panel.hidden = false;
+		}
+
+		function fail( message ) {
+			text.textContent = message || i18n( 'requestError', 'The request failed.' );
+			text.className = 'cmo-progress-text cmo-test-result is-error';
+			busy( false );
+		}
+
+		function show( data ) {
+			if ( data.total > 0 && data.examined > 0 ) {
+				bar.value = Math.min( 100, Math.round( ( data.examined / data.total ) * 100 ) );
+				text.textContent = format( i18n( 'backupProgress', 'Adding media: %1$d of %2$d attachments (%3$d files so far)' ), data.examined, data.total, data.files );
+			} else {
+				text.textContent = i18n( 'backupPrep', 'Adding theme and settings...' );
+			}
+		}
+
+		function step() {
+			ajax( { action: 'cmo_backup_step' } ).then( function ( json ) {
+				if ( ! json.success ) {
+					fail( json.data.message );
+					return;
+				}
+				show( json.data );
+				if ( 'done' === json.data.status ) {
+					bar.value = 100;
+					window.location.hash = 'cmo-backup';
+					window.location.reload();
+					return;
+				}
+				step();
+			} );
+		}
+
+		var start = box.querySelector( '.cmo-backup-start' );
+		start.addEventListener( 'click', function () {
+			busy( true );
+			bar.value = 0;
+			text.className = 'cmo-progress-text';
+			text.textContent = i18n( 'backupPrep', 'Adding theme and settings...' );
+			ajax( {
+				action: 'cmo_backup_start',
+				media: box.querySelector( '[name="cmo_backup_media"]' ).checked ? '1' : '',
+				theme: box.querySelector( '[name="cmo_backup_theme"]' ).checked ? '1' : '',
+				settings: box.querySelector( '[name="cmo_backup_settings"]' ).checked ? '1' : '',
+			} ).then( function ( json ) {
+				if ( ! json.success ) {
+					fail( json.data.message );
+					return;
+				}
+				step();
+			} );
+		} );
+
+		var resume = box.querySelector( '.cmo-backup-continue' );
+		if ( resume ) {
+			resume.addEventListener( 'click', function () {
+				busy( true );
+				step();
+			} );
+		}
+	}
+
 	function setupIntegrityCheck() {
 		document.querySelectorAll( '.cmo-run-integrity' ).forEach( function ( button ) {
 			button.addEventListener( 'click', function () {
@@ -351,6 +429,7 @@
 
 	onReady( function () {
 		setupIntegrityCheck();
+		setupBackup();
 		setupVisibilityToggles();
 		setupCopyButtons();
 		setupConfirmLinks();
