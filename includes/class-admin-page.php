@@ -151,6 +151,7 @@ final class CMO_Admin_Page {
 					'saveFirst'    => __( 'You have unsaved changes. Save them first: the test uses the saved settings.', 'loom-cloud-media-offload' ),
 					'running'      => __( 'Working... keep this page open.', 'loom-cloud-media-offload' ),
 					'checking'     => __( 'Checking...', 'loom-cloud-media-offload' ),
+					'noChange'     => __( 'Checked just now. No change since the last check.', 'loom-cloud-media-offload' ),
 					'saveFirstConnect' => __( 'You have unsaved changes. Save them first: Connect uses the saved app credentials.', 'loom-cloud-media-offload' ),
 					'stopped'      => __( 'Stopped.', 'loom-cloud-media-offload' ),
 					/* translators: 1: attachments processed, 2: total */

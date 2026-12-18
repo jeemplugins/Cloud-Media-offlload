@@ -177,7 +177,7 @@ $cmo_file_badges = array(
 				<?php endif; ?>
 				<p class="cmo-test-result" role="status" aria-live="polite"></p>
 			</div>
-			<button type="button" class="button cmo-run-integrity"><?php esc_html_e( 'Check plugin files now', 'loom-cloud-media-offload' ); ?></button>
+			<button type="button" class="button cmo-run-integrity" data-cmo-status="<?php echo esc_attr( $cmo_file_state ); ?>"><?php esc_html_e( 'Check plugin files now', 'loom-cloud-media-offload' ); ?></button>
 		</div>
 
 		<div class="cmo-task">

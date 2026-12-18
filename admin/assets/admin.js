@@ -329,6 +329,14 @@
 				button.setAttribute( 'aria-busy', 'true' );
 				button.textContent = i18n( 'checking', 'Checking...' );
 				ajax( { action: 'cmo_integrity_check' } ).then( function ( json ) {
+					// A different result: reload so the badge and file list are current.
+					if ( json.success && json.data.status !== button.getAttribute( 'data-cmo-status' ) ) {
+						window.location.reload();
+						return;
+					}
+					if ( json.success ) {
+						json.data.message = i18n( 'noChange', 'Checked just now. No change since the last check.' );
+					}
 					if ( resultEl ) {
 						resultEl.textContent = json.data.message || '';
 						resultEl.className = 'cmo-test-result ' + ( json.success && 'tampered' !== json.data.status ? 'is-success' : 'is-error' );
