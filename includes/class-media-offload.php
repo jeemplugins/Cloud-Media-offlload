@@ -205,13 +205,14 @@ final class CMO_Media_Offload {
 	/**
 	 * Marks that every record has been signed. Kept as a file, not in the
 	 * database, so an attacker who can only edit the database cannot reopen
-	 * the "unsigned records are accepted" path.
+	 * the "unsigned records are accepted" path. The location comes from the
+	 * WP_CONTENT_DIR constant: the uploads folder would not do, because its
+	 * location is the `upload_path` option, which lives in the database.
 	 *
 	 * @return string
 	 */
 	private static function signed_marker_path() {
-		$dir = wp_get_upload_dir();
-		return trailingslashit( $dir['basedir'] ) . '.loom-cloud-media-offload-records-signed.php';
+		return trailingslashit( WP_CONTENT_DIR ) . '.loom-cloud-media-offload-records-signed.php';
 	}
 
 	/** @return bool */
@@ -219,8 +220,17 @@ final class CMO_Media_Offload {
 		return file_exists( self::signed_marker_path() );
 	}
 
+	/** @return bool Whether the marker was written. */
 	public static function mark_records_signed() {
-		CMO_Provider_Base::filesystem()->put_contents( self::signed_marker_path(), "<?php // Loom Cloud Media Offload: all media records are signed.\n" );
+		$written = CMO_Provider_Base::filesystem()->put_contents( self::signed_marker_path(), "<?php // Loom Cloud Media Offload: all media records are signed.\n" );
+		if ( ! $written ) {
+			CMO_Logger::log(
+				'error',
+				/* translators: %s: file path */
+				sprintf( __( 'Could not write %s. Until it exists, media records saved before version 1.3 are accepted without a signature. Make the wp-content folder writable for the web server, then load any admin page.', 'loom-cloud-media-offload' ), self::signed_marker_path() )
+			);
+		}
+		return (bool) $written;
 	}
 
 	/** Test and uninstall helper. */

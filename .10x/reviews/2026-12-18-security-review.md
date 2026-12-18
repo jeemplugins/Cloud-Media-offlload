@@ -7,7 +7,7 @@
 - Remote checksum fetch: fixed HTTPS URL (filterable), CMO_Http (HTTPS-only incl. redirects, cert checks forced, SSRF guard), 1 MB limit, strict JSON validation (64-hex hashes, no `..` paths); used for comparison only.
 - File names from disk are escaped when shown (esc_html in view, wp_strip_all_tags in log).
 - Signature comparison with hash_equals; HKDF context `records/v1` separate from the encryption key.
-- Marker file is a PHP file containing only a comment (no output if requested over the web).
+- Marker file is a PHP file containing only a comment (no output if requested over the web). Its path comes from WP_CONTENT_DIR, not from the database-controlled uploads location (finding from the GitHub Advanced Security review on PR #6, fixed with a regression test). If it cannot be written, an error is logged and older unsigned records stay accepted until it can.
 ## Residual risks (accepted)
 - Losing the marker file lets the next admin load re-sign records whose signature was stripped (requires file access too).
 - Salt rotation invalidates signatures → "Trust current records" (admin, confirmed).

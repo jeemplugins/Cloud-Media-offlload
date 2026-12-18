@@ -591,6 +591,15 @@ while ( false !== get_option( CMO_Plugin::BACKFILL_OPTION, false ) ) {
 update_post_meta( $sid2, CMO_Media_Offload::META_KEY, $unsigned );
 check( CMO_Media_Offload::records_signed() && array() === $media->get_record( $sid2 ), 'once records are signed, stripping the signature does not help an attacker' );
 
+// A database-only attacker repoints the uploads folder to hide the marker.
+$empty_uploads = get_temp_dir() . 'cmo-empty-uploads-' . wp_generate_password( 6, false );
+wp_mkdir_p( $empty_uploads );
+update_option( 'upload_path', $empty_uploads );
+wp_upload_dir( null, false, true ); // As on the attacker's next page load (WordPress caches this per request).
+check( CMO_Media_Offload::records_signed() && array() === $media->get_record( $sid2 ), 'changing the uploads folder setting does not hide the "records signed" marker' );
+update_option( 'upload_path', '' );
+wp_upload_dir( null, false, true );
+
 CMO_Media_Offload::clear_signed_marker();
 update_post_meta( $sid2, CMO_Media_Offload::META_KEY, $unsigned );
 check( ! CMO_Media_Offload::records_signed() && $media->get_record( $sid2 ), 'before the one-time signing pass, older unsigned records still work' );
