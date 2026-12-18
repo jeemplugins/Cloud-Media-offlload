@@ -362,6 +362,7 @@ final class CMO_Repair {
 		$total     = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = 'attachment'" );
 		$offloaded = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = %s", CMO_Media_Offload::META_KEY ) );
 		$broken    = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value = 'broken'", CMO_Media_Offload::HEALTH_KEY ) );
+		$tampered  = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value = 'tampered'", CMO_Media_Offload::HEALTH_KEY ) );
 		$pending   = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = %s", CMO_Media_Offload::PENDING_KEY ) );
 		// phpcs:enable
 		return array(
@@ -370,6 +371,7 @@ final class CMO_Repair {
 			'local'     => max( 0, $total - $offloaded ),
 			'broken'    => $broken,
 			'pending'   => $pending,
+			'tampered'  => $tampered,
 		);
 	}
 

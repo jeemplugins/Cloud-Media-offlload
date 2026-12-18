@@ -1,12 +1,12 @@
 # Status
 - Feature: `tamper-protection` (approved by user 2026-12-18)
-- Phase: Planning Complete → Implementation
+- Phase: Implementation Complete → Verification
 - Tasks:
-  - [ ] T1 Build script + checksums.json (tools/build-release.php)
-  - [ ] T2 CMO_Integrity: hash plugin files, compare with bundled list
-  - [ ] T3 Opt-in GitHub checksum comparison (setting, HTTPS via CMO_Http)
-  - [ ] T4 Schedule daily check, on-demand AJAX, run after upgrade; admin notice + log
-  - [ ] T5 Record signing (HMAC) in CMO_Media_Offload save/get; tampered handling
-  - [ ] T6 Upgrade backfill signs legacy records; "Trust current records" action
-  - [ ] T7 UI: Health & Repair card, General setting, Media Library badge
+  - [x] T1 Build script + checksums.json (tools/build-release.php)
+  - [x] T2 CMO_Integrity: hash plugin files, compare with bundled list
+  - [x] T3 Opt-in GitHub checksum comparison (setting, HTTPS via CMO_Http)
+  - [x] T4 Schedule daily check, on-demand AJAX, run after upgrade; admin notice + log
+  - [x] T5 Record signing (HMAC) in CMO_Media_Offload save/get; tampered handling
+  - [x] T6 Upgrade backfill signs legacy records; "Trust current records" action
+  - [x] T7 UI: Health & Repair card, General setting, Media Library badge
   - [ ] T8 Tests (integration), Plugin Check, docs/readme/changelog, version 1.3.0

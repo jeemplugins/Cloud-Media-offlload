@@ -32,6 +32,7 @@ final class CMO_Plugin {
 		new CMO_OAuth_Handler();
 		CMO_Media_Offload::instance()->register();
 		CMO_Repair::instance()->register();
+		CMO_Integrity::register();
 
 		if ( is_admin() ) {
 			( new CMO_Admin_Page() )->register();
@@ -68,12 +69,17 @@ final class CMO_Plugin {
 			add_option( CMO_Settings::OPTION_KEY, CMO_Settings::defaults() );
 		}
 		CMO_Repair::schedule();
+		CMO_Integrity::schedule();
+		if ( ! CMO_Media_Offload::records_signed() && 0 === CMO_Repair::instance()->stats()['offloaded'] ) {
+			CMO_Media_Offload::mark_records_signed(); // Nothing to sign on a fresh install.
+		}
 	}
 
 	public static function deactivate() {
 		// Settings and offload records stay, so reactivating is safe. Only
 		// the scheduled health check is removed.
 		CMO_Repair::unschedule();
+		CMO_Integrity::unschedule();
 	}
 
 	/**
@@ -86,10 +92,19 @@ final class CMO_Plugin {
 		if ( version_compare( $installed, CMO_VERSION, '<' ) ) {
 			CMO_Settings::migrate_encryption();
 			CMO_Repair::schedule();
+			CMO_Integrity::schedule();
 			if ( version_compare( $installed, '1.1.0', '<' ) ) {
 				update_option( self::BACKFILL_OPTION, 0, false );
 			}
 			update_option( self::VERSION_OPTION, CMO_VERSION );
+			// New code is on disk: check it against its checksum list.
+			CMO_Integrity::run();
+		}
+
+		// Sign records saved before 1.3 (once; the marker is a file so a
+		// database-only attacker cannot restart this pass).
+		if ( ! CMO_Media_Offload::records_signed() && false === get_option( self::BACKFILL_OPTION, false ) ) {
+			update_option( self::BACKFILL_OPTION, 0, false );
 		}
 
 		$cursor = get_option( self::BACKFILL_OPTION, false );
@@ -99,8 +114,8 @@ final class CMO_Plugin {
 	}
 
 	/**
-	 * Re-saves 1.0.x records so they get the content-rewrite index and the
-	 * health flag.
+	 * Re-saves older records so they get the content-rewrite index, the
+	 * health flag and (since 1.3) a signature.
 	 *
 	 * @param int $cursor
 	 */
@@ -116,6 +131,7 @@ final class CMO_Plugin {
 		}
 		if ( count( $ids ) < 200 ) {
 			delete_option( self::BACKFILL_OPTION );
+			CMO_Media_Offload::mark_records_signed();
 		} else {
 			update_option( self::BACKFILL_OPTION, $cursor, false );
 		}

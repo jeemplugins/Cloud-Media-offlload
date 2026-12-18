@@ -29,6 +29,7 @@ final class CMO_Settings {
 			'active_provider' => '',
 			'delete_local'    => false,
 			'auto_repair'     => true,
+			'remote_integrity' => false,
 			's3'              => array(
 				'access_key' => '',
 				'secret_key' => '',
@@ -214,6 +215,7 @@ final class CMO_Settings {
 		if ( array_key_exists( 'general_form', $input ) ) {
 			$current['delete_local'] = ! empty( $input['delete_local'] );
 			$current['auto_repair']  = ! empty( $input['auto_repair'] );
+			$current['remote_integrity'] = ! empty( $input['remote_integrity'] );
 		}
 
 		if ( isset( $input['s3'] ) && is_array( $input['s3'] ) ) {

@@ -34,9 +34,9 @@ $cmo_stat_cards = array(
 		'key'   => 'local',
 	),
 	array(
-		'value' => $cmo_stats['broken'] + $cmo_stats['pending'],
+		'value' => $cmo_stats['broken'] + $cmo_stats['pending'] + $cmo_stats['tampered'],
 		'label' => __( 'Need attention', 'loom-cloud-media-offload' ),
-		'class' => ( $cmo_stats['broken'] + $cmo_stats['pending'] ) ? 'is-warning' : '',
+		'class' => ( $cmo_stats['broken'] + $cmo_stats['pending'] + $cmo_stats['tampered'] ) ? 'is-warning' : '',
 		'key'   => 'attention',
 	),
 );
@@ -115,6 +115,111 @@ $cmo_tasks = array(
 	</div>
 	<progress class="cmo-progress-bar" max="100" value="0"></progress>
 	<ul class="cmo-progress-messages" role="log" aria-live="polite"></ul>
+</div>
+
+<?php
+$cmo_integrity = get_option( CMO_Integrity::OPTION, array() );
+$cmo_integrity = is_array( $cmo_integrity ) && ! empty( $cmo_integrity['status'] ) ? $cmo_integrity : array();
+$cmo_file_state = $cmo_integrity ? $cmo_integrity['status'] : 'unchecked';
+$cmo_file_badges = array(
+	'ok'          => array( 'info', __( 'Unchanged', 'loom-cloud-media-offload' ) ),
+	'tampered'    => array( 'error', __( 'Modified', 'loom-cloud-media-offload' ) ),
+	'unavailable' => array( 'local', __( 'Not available', 'loom-cloud-media-offload' ) ),
+	'unchecked'   => array( 'local', __( 'Not checked yet', 'loom-cloud-media-offload' ) ),
+);
+?>
+<div class="cmo-security" id="cmo-security">
+	<h3><?php esc_html_e( 'Security', 'loom-cloud-media-offload' ); ?></h3>
+	<div class="cmo-tasks">
+		<div class="cmo-task">
+			<div class="cmo-task-text">
+				<h3>
+					<?php esc_html_e( 'Plugin files', 'loom-cloud-media-offload' ); ?>
+					<span class="cmo-badge cmo-badge-<?php echo esc_attr( $cmo_file_badges[ $cmo_file_state ][0] ); ?>"><?php echo esc_html( $cmo_file_badges[ $cmo_file_state ][1] ); ?></span>
+				</h3>
+				<p>
+					<?php
+					if ( $cmo_integrity ) {
+						echo esc_html( CMO_Integrity::summary( $cmo_integrity ) . ' ' );
+						/* translators: %s: human time difference */
+						echo esc_html( sprintf( __( 'Last checked %s ago.', 'loom-cloud-media-offload' ), human_time_diff( (int) $cmo_integrity['checked'] ) ) );
+						if ( '' !== $cmo_integrity['remote_error'] ) {
+							/* translators: %s: error message */
+							echo ' ' . esc_html( sprintf( __( 'The GitHub comparison could not run: %s', 'loom-cloud-media-offload' ), $cmo_integrity['remote_error'] ) );
+						}
+					} else {
+						esc_html_e( 'Every plugin file is compared with the checksum list from its release, once a day, to detect injected or altered code.', 'loom-cloud-media-offload' );
+					}
+					?>
+				</p>
+				<?php if ( 'tampered' === $cmo_file_state && ( $cmo_integrity['changed'] || $cmo_integrity['extra'] || $cmo_integrity['missing'] ) ) : ?>
+					<details class="cmo-file-list">
+						<summary><?php esc_html_e( 'Show affected files', 'loom-cloud-media-offload' ); ?></summary>
+						<?php
+						$cmo_groups = array(
+							'extra'   => __( 'Unexpected files (not part of the release)', 'loom-cloud-media-offload' ),
+							'changed' => __( 'Changed files', 'loom-cloud-media-offload' ),
+							'missing' => __( 'Missing files', 'loom-cloud-media-offload' ),
+						);
+						foreach ( $cmo_groups as $cmo_key => $cmo_label ) :
+							if ( empty( $cmo_integrity[ $cmo_key ] ) ) {
+								continue;
+							}
+							?>
+							<p><strong><?php echo esc_html( $cmo_label ); ?></strong></p>
+							<ul>
+								<?php foreach ( $cmo_integrity[ $cmo_key ] as $cmo_file ) : ?>
+									<li><code><?php echo esc_html( $cmo_file ); ?></code></li>
+								<?php endforeach; ?>
+							</ul>
+						<?php endforeach; ?>
+					</details>
+				<?php endif; ?>
+				<p class="cmo-test-result" role="status" aria-live="polite"></p>
+			</div>
+			<button type="button" class="button cmo-run-integrity"><?php esc_html_e( 'Check plugin files now', 'loom-cloud-media-offload' ); ?></button>
+		</div>
+
+		<div class="cmo-task">
+			<div class="cmo-task-text">
+				<h3>
+					<?php esc_html_e( 'Media records', 'loom-cloud-media-offload' ); ?>
+					<?php if ( $cmo_stats['tampered'] ) : ?>
+						<span class="cmo-badge cmo-badge-error"><?php esc_html_e( 'Modified', 'loom-cloud-media-offload' ); ?></span>
+					<?php else : ?>
+						<span class="cmo-badge cmo-badge-info"><?php esc_html_e( 'Signed', 'loom-cloud-media-offload' ); ?></span>
+					<?php endif; ?>
+				</h3>
+				<p>
+					<?php
+					if ( $cmo_stats['tampered'] ) {
+						echo esc_html(
+							sprintf(
+								/* translators: %d: number of media files */
+								_n(
+									'%d media file has a storage record that was changed outside the plugin. It is served from this server and will not be deleted from the cloud. If you changed wp-config.php salts or edited records on purpose, check them and then trust the current records.',
+									'%d media files have storage records that were changed outside the plugin. They are served from this server and will not be deleted from the cloud. If you changed wp-config.php salts or edited records on purpose, check them and then trust the current records.',
+									$cmo_stats['tampered'],
+									'loom-cloud-media-offload'
+								),
+								$cmo_stats['tampered']
+							)
+						);
+					} else {
+						esc_html_e( 'Every stored cloud address is signed with a key from wp-config.php. If someone edits a record in the database, the plugin ignores it and serves the local copy.', 'loom-cloud-media-offload' );
+					}
+					?>
+				</p>
+			</div>
+			<?php if ( $cmo_stats['tampered'] ) : ?>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<?php wp_nonce_field( 'cmo_trust_records' ); ?>
+					<input type="hidden" name="action" value="cmo_trust_records">
+					<button type="submit" class="button" data-cmo-confirm="<?php esc_attr_e( 'Trust and re-sign every media record exactly as it is stored now? Only do this after checking that the addresses are correct, for example after you changed the wp-config.php salts.', 'loom-cloud-media-offload' ); ?>"><?php esc_html_e( 'Trust current records', 'loom-cloud-media-offload' ); ?></button>
+				</form>
+			<?php endif; ?>
+		</div>
+	</div>
 </div>
 
 <div class="cmo-setup-help cmo-log">

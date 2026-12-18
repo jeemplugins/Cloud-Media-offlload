@@ -9,3 +9,4 @@ README.md
 *.zip
 .10x
 tools
+dist

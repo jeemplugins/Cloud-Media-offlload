@@ -317,7 +317,32 @@
 		} );
 	}
 
+	function setupIntegrityCheck() {
+		document.querySelectorAll( '.cmo-run-integrity' ).forEach( function ( button ) {
+			button.addEventListener( 'click', function () {
+				var resultEl = button.parentElement.querySelector( '.cmo-test-result' );
+				var label = button.textContent;
+				if ( ! config ) {
+					return;
+				}
+				button.disabled = true;
+				button.setAttribute( 'aria-busy', 'true' );
+				button.textContent = i18n( 'checking', 'Checking...' );
+				ajax( { action: 'cmo_integrity_check' } ).then( function ( json ) {
+					if ( resultEl ) {
+						resultEl.textContent = json.data.message || '';
+						resultEl.className = 'cmo-test-result ' + ( json.success && 'tampered' !== json.data.status ? 'is-success' : 'is-error' );
+					}
+					button.disabled = false;
+					button.removeAttribute( 'aria-busy' );
+					button.textContent = label;
+				} );
+			} );
+		} );
+	}
+
 	onReady( function () {
+		setupIntegrityCheck();
 		setupVisibilityToggles();
 		setupCopyButtons();
 		setupConfirmLinks();

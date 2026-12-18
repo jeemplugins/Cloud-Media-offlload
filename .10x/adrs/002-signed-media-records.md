@@ -17,4 +17,5 @@ Sign each record with HMAC-SHA256 keyed from wp-config secrets (CMO_ENCRYPTION_K
 ## Consequences
 + DB-only attackers cannot redirect media or trigger cloud deletes.
 − Rotating wp-config salts invalidates signatures (same as encrypted secrets today). Mitigated by an admin "Trust current records" action.
+Unsigned (pre-1.3) records are accepted only until the one-time signing pass finishes; completion is recorded as a file in the uploads folder, not in the database, so a database-only attacker cannot strip a signature and have it accepted. Residual: if that file is lost, the next pass re-signs stripped records (requires file access as well).
 Risks: with local copies deleted, a salt change makes images fall back to missing local files until the admin re-signs; documented in the guide.

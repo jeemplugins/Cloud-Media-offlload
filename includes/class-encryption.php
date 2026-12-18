@@ -35,6 +35,22 @@ final class CMO_Encryption {
 	}
 
 	/**
+	 * HMAC-SHA256 with a key derived from wp-config secrets (never from the
+	 * database), so someone who can only write to the database cannot forge it.
+	 *
+	 * @param string $data
+	 * @param string $context Separates keys for different uses.
+	 * @return string Hex digest.
+	 */
+	public static function mac( $data, $context ) {
+		$material = ( defined( 'CMO_ENCRYPTION_KEY' ) && '' !== (string) CMO_ENCRYPTION_KEY )
+			? (string) CMO_ENCRYPTION_KEY
+			: wp_salt( 'auth' );
+		$key      = hash_hkdf( 'sha256', $material, 32, 'loom-cloud-media-offload/' . $context );
+		return hash_hmac( 'sha256', (string) $data, $key );
+	}
+
+	/**
 	 * Exactly the 1.0.x key derivation, used only to read old values.
 	 *
 	 * @return string

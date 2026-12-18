@@ -13,11 +13,15 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
 
-foreach ( array( 'cmo_settings', 'cmo_log', 'cmo_version', 'cmo_health_cursor', 'cmo_index_backfill_cursor' ) as $cmo_option ) {
+foreach ( array( 'cmo_settings', 'cmo_log', 'cmo_version', 'cmo_health_cursor', 'cmo_index_backfill_cursor', 'cmo_integrity' ) as $cmo_option ) {
 	delete_option( $cmo_option );
 }
 
 wp_clear_scheduled_hook( 'cmo_health_check' );
+wp_clear_scheduled_hook( 'cmo_integrity_check' );
+
+$cmo_uploads = wp_get_upload_dir();
+wp_delete_file( trailingslashit( $cmo_uploads['basedir'] ) . '.loom-cloud-media-offload-records-signed.php' );
 
 foreach ( array( '_cmo_offload', '_cmo_file', '_cmo_health', '_cmo_pending' ) as $cmo_meta_key ) {
 	delete_post_meta_by_key( $cmo_meta_key );

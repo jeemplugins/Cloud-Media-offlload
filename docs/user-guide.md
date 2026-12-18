@@ -246,6 +246,31 @@ Loom treats your files and keys as something worth protecting.
 
 For extra protection, a developer can add your own encryption key to `wp-config.php`. See the developer section.
 
+### Tamper detection
+
+Loom watches for two kinds of tampering and tells you about both under **Health & Repair > Security**.
+
+**Changed plugin files.** Every release includes a list of SHA-256 checksums, one for each plugin file. Once a day, and when you click **Check plugin files now**, Loom compares the files on your server with that list.
+
+- **Unchanged** means every file matches the release.
+- **Modified** means a file was changed, is missing, or was added. A new `.php` file inside the plugin is a common sign of malware. A red alert appears at the top of every admin screen, and **Show affected files** lists them.
+- **Not available** means there is no checksum list. That happens with a copy taken straight from the code repository instead of a release download.
+
+If files were modified, reinstall the plugin from the official release zip, then run the check again.
+
+Someone who can change files on your server could also change the bundled list. To guard against that, tick **Compare plugin files with the checksums published on GitHub** on the General tab. Loom then also downloads the list attached to the official GitHub release, which nobody can change from your server. This is off by default because it contacts github.com.
+
+**Changed media records.** For every offloaded file, Loom stores where it lives in the cloud. Each of these records is signed with a secret from your `wp-config.php` file. If someone edits a record directly in the database, for example to point your images at another website, the signature no longer matches. Loom then:
+
+1. serves that file from your server instead,
+2. refuses to delete anything in the cloud for it,
+3. marks it **Tampered - served locally** in the Media Library, and
+4. writes the event to the activity log.
+
+Loom alerts you but never switches itself off, because switching off would break every offloaded image on your site.
+
+**If you changed your wp-config.php salts,** every signature stops matching, and every file shows as tampered. Check that nothing else changed, then click **Trust current records** under Security. If you deleted local copies, those images stay unavailable until you do this.
+
 Security also covers the day you stop using the plugin.
 
 ## Before you deactivate or uninstall

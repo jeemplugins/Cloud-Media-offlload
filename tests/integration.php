@@ -357,7 +357,8 @@ $id4 = media_handle_sideload(
 	0
 );
 $record4 = $media->get_record( $id4 );
-$posts   = array_filter( $cloud->log, function ( $l ) { return 'POST' === $l[0] && false !== strpos( $l[1], 'clip.mp4?uploads' ); } );
+$clip    = wp_basename( $media->main_rel( $id4 ) ); // clip.mp4, or clip-1.mp4 if an earlier run left one behind.
+$posts   = array_filter( $cloud->log, function ( $l ) use ( $clip ) { return 'POST' === $l[0] && false !== strpos( $l[1], '/' . $clip . '?uploads' ); } );
 check( $record4 && 'ok' === reset( $record4['files'] )['status'], '18 MB video offloaded and verified' );
 check( count( $posts ) === 1, 'it went through a multipart upload' );
 
@@ -452,6 +453,163 @@ section( 'Deleting an attachment deletes its cloud copies' );
 $keys = $cloud->list_keys( 'dropbox' );
 wp_delete_attachment( $id, true );
 check( count( $cloud->list_keys( 'dropbox' ) ) < count( $keys ) && ! array_filter( $cloud->list_keys( 'dropbox' ), function ( $k ) { return false !== strpos( $k, 'sunset' ); } ), 'cloud files removed' );
+
+/* ------------------------------------------------------------------------ */
+section( 'Tamper protection: plugin file checksums' );
+
+/** Copies the shipped plugin files to a temporary folder. */
+function cmo_test_release_copy() {
+	$dir = trailingslashit( get_temp_dir() ) . 'cmo-release-' . wp_generate_password( 8, false );
+	$src = untrailingslashit( CMO_PLUGIN_DIR );
+	foreach ( array( 'loom-cloud-media-offload.php', 'uninstall.php', 'readme.txt', 'LICENSE' ) as $f ) {
+		wp_mkdir_p( $dir );
+		copy( "$src/$f", "$dir/$f" );
+	}
+	foreach ( array( 'includes', 'admin' ) as $sub ) {
+		$it = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( "$src/$sub", FilesystemIterator::SKIP_DOTS ) );
+		foreach ( $it as $file ) {
+			$rel = substr( $file->getPathname(), strlen( $src ) + 1 );
+			wp_mkdir_p( dirname( "$dir/$rel" ) );
+			copy( $file->getPathname(), "$dir/$rel" );
+		}
+	}
+	return $dir;
+}
+
+$dev = CMO_Integrity::run( array( 'dir' => get_temp_dir() . 'cmo-empty-' . wp_generate_password( 6, false ), 'remote' => false ) );
+check( 'unavailable' === $dev['status'], 'a copy without a checksum list reports "unavailable", not an alarm' );
+
+$rel_dir  = cmo_test_release_copy();
+$manifest = CMO_Integrity::build_manifest( $rel_dir, CMO_VERSION );
+file_put_contents( "$rel_dir/checksums.json", wp_json_encode( $manifest ) );
+check( isset( $manifest['files']['includes/class-media-offload.php'] ) && 64 === strlen( $manifest['files']['includes/class-media-offload.php'] ), 'the checksum list has a SHA-256 for every shipped file' );
+
+$ok = CMO_Integrity::run( array( 'dir' => $rel_dir, 'remote' => false ) );
+check( 'ok' === $ok['status'], 'an untouched release passes' );
+
+file_put_contents( "$rel_dir/includes/class-logger.php", "\n/* injected */ eval(\$_GET['x']);", FILE_APPEND );
+file_put_contents( "$rel_dir/includes/wp-cache.php", '<?php // backdoor' );
+unlink( "$rel_dir/uninstall.php" );
+$bad = CMO_Integrity::run( array( 'dir' => $rel_dir, 'remote' => false ) );
+check( 'tampered' === $bad['status'], 'a modified plugin is reported as tampered' );
+check( in_array( 'includes/class-logger.php', $bad['changed'], true ), 'the changed file is named' );
+check( in_array( 'includes/wp-cache.php', $bad['extra'], true ) && $bad['extra_php'] > 0, 'an unexpected PHP file is named and flagged' );
+check( in_array( 'uninstall.php', $bad['missing'], true ), 'the missing file is named' );
+check( 'tampered' === get_option( CMO_Integrity::OPTION )['status'], 'the result is stored for the admin notice' );
+
+// Attacker also rewrites the bundled list to match the injected code.
+$forged = CMO_Integrity::build_manifest( $rel_dir, CMO_VERSION );
+file_put_contents( "$rel_dir/checksums.json", wp_json_encode( $forged ) );
+$local_only = CMO_Integrity::run( array( 'dir' => $rel_dir, 'remote' => false ) );
+check( 'ok' === $local_only['status'], '(known limit) a forged bundled list fools the local-only check' );
+
+add_filter(
+	'pre_http_request',
+	$github = function ( $pre, $args, $url ) use ( $manifest ) {
+		if ( 0 === strpos( $url, 'https://github.com/jeemplugins/Cloud-Media-offlload/releases/download/' ) ) {
+			return array(
+				'headers'  => array( 'location' => 'https://release-assets.githubusercontent.com/checksums.json' ),
+				'body'     => '',
+				'response' => array( 'code' => 302 ),
+				'cookies'  => array(),
+			);
+		}
+		if ( 0 === strpos( $url, 'https://release-assets.githubusercontent.com/' ) ) {
+			return array(
+				'headers'  => array( 'content-type' => 'application/octet-stream' ),
+				'body'     => wp_json_encode( $manifest ),
+				'response' => array( 'code' => 200 ),
+				'cookies'  => array(),
+			);
+		}
+		return $pre;
+	},
+	5,
+	3
+);
+$remote = CMO_Integrity::run( array( 'dir' => $rel_dir, 'remote' => true ) );
+check( 'tampered' === $remote['status'] && $remote['manifest_altered'] && 'github' === $remote['source'], 'with the GitHub comparison on, a forged bundled list is caught' );
+check( in_array( 'includes/class-logger.php', $remote['changed'], true ), 'and the injected file is still named' );
+remove_filter( 'pre_http_request', $github, 5 );
+
+add_filter(
+	'pre_http_request',
+	$github_down = function ( $pre, $args, $url ) {
+		return false !== strpos( $url, 'github' ) ? new WP_Error( 'down', 'unreachable' ) : $pre;
+	},
+	5,
+	3
+);
+$offline = CMO_Integrity::run( array( 'dir' => $rel_dir, 'remote' => true ) );
+check( 'bundled' === $offline['source'] && '' !== $offline['remote_error'], 'if GitHub is unreachable the bundled list is used and the reason is reported' );
+remove_filter( 'pre_http_request', $github_down, 5 );
+
+$wrong = $manifest;
+$wrong['version'] = '0.0.1';
+file_put_contents( "$rel_dir/checksums.json", wp_json_encode( $wrong ) );
+$mismatch = CMO_Integrity::run( array( 'dir' => $rel_dir, 'remote' => false ) );
+check( 'tampered' === $mismatch['status'], 'a checksum list for another version is not trusted' );
+CMO_Provider_Base::filesystem()->delete( $rel_dir, true );
+delete_option( CMO_Integrity::OPTION );
+
+/* ------------------------------------------------------------------------ */
+section( 'Tamper protection: signed media records' );
+
+$sid    = make_image( 'signed.jpg', 400, 300 );
+$raw    = get_post_meta( $sid, CMO_Media_Offload::META_KEY, true );
+$srel   = $media->main_rel( $sid );
+$surl   = wp_get_attachment_url( $sid );
+check( ! empty( $raw['sig'] ) && 64 === strlen( $raw['sig'] ), 'new records are signed' );
+check( $media->get_record( $sid ) && 0 === strpos( $surl, 'https://media-bucket' ), 'a signed record is trusted and served' );
+
+$evil                         = $raw;
+$evil['files'][ $srel ]['url'] = 'https://attacker.example/malware.jpg';
+update_post_meta( $sid, CMO_Media_Offload::META_KEY, $evil );
+check( array() === $media->get_record( $sid ), 'a record edited in the database is rejected' );
+check( false === strpos( wp_get_attachment_url( $sid ), 'attacker.example' ), 'the forged address is never served' );
+check( 'tampered' === get_post_meta( $sid, CMO_Media_Offload::HEALTH_KEY, true ), 'the attachment is flagged as tampered' );
+$content = apply_filters( 'the_content', '<img src="https://example.test/wp-content/uploads/' . $srel . '">' );
+check( false === strpos( $content, 'attacker.example' ), 'old post content is not rewritten to the forged address' );
+
+$evil2                        = $raw;
+$evil2['files'][ $srel ]['id'] = 'some/other/object.jpg';
+update_post_meta( $sid, CMO_Media_Offload::META_KEY, $evil2 );
+$cloud->block_all_public = false;
+$keys_before             = $cloud->list_keys( 's3' );
+$victim                  = 'some/other/object.jpg';
+wp_delete_attachment( $sid, true );
+check( count( $cloud->list_keys( 's3' ) ) === count( $keys_before ), 'deleting an attachment with a forged record deletes nothing in the cloud' );
+
+$sid2         = make_image( 'unsigned.jpg', 400, 300 );
+$raw2         = get_post_meta( $sid2, CMO_Media_Offload::META_KEY, true );
+$unsigned     = $raw2;
+unset( $unsigned['sig'] );
+CMO_Plugin::maybe_upgrade(); // First admin page load signs older records and writes the marker.
+while ( false !== get_option( CMO_Plugin::BACKFILL_OPTION, false ) ) {
+	CMO_Plugin::maybe_upgrade();
+}
+update_post_meta( $sid2, CMO_Media_Offload::META_KEY, $unsigned );
+check( CMO_Media_Offload::records_signed() && array() === $media->get_record( $sid2 ), 'once records are signed, stripping the signature does not help an attacker' );
+
+CMO_Media_Offload::clear_signed_marker();
+update_post_meta( $sid2, CMO_Media_Offload::META_KEY, $unsigned );
+check( ! CMO_Media_Offload::records_signed() && $media->get_record( $sid2 ), 'before the one-time signing pass, older unsigned records still work' );
+update_option( CMO_Plugin::VERSION_OPTION, '1.2.2' );
+CMO_Plugin::maybe_upgrade();
+while ( false !== get_option( CMO_Plugin::BACKFILL_OPTION, false ) ) {
+	CMO_Plugin::maybe_upgrade();
+}
+$after = get_post_meta( $sid2, CMO_Media_Offload::META_KEY, true );
+check( ! empty( $after['sig'] ) && CMO_Media_Offload::records_signed(), 'the upgrade signs older records and then closes the legacy path' );
+
+$tampered3                          = $after;
+$tampered3['files'][ $media->main_rel( $sid2 ) ]['url'] .= '?x=1';
+update_post_meta( $sid2, CMO_Media_Offload::META_KEY, $tampered3 );
+check( array() === $media->get_record( $sid2 ), 'tampered record rejected before trust' );
+$trusted = CMO_Media_Offload::instance()->trust_all_records();
+check( $trusted >= 1 && $media->get_record( $sid2 ), '"Trust current records" re-signs records after the admin has checked them' );
+check( CMO_Repair::instance()->stats()['tampered'] === 0, 'no tampered records remain in the stats' );
+wp_delete_attachment( $sid2, true );
 
 /* ------------------------------------------------------------------------ */
 section( 'No plain-HTTP request was ever sent' );
