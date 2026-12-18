@@ -42,6 +42,16 @@ It must report no errors. The two S3 host strings carry a documented `phpcs:igno
 
 ## License
 
-Copyright (C) 2026 Jassim Mohammad.
+Copyright (C) 2026 Jassim Mohammad (jeemplugins.com).
 
-Licensed under the GNU General Public License, version 2 or (at your option) any later version. See [LICENSE](LICENSE).
+Loom Cloud Media Offload uses a **split licence** (from version 1.4.0):
+
+| Part | Licence |
+|---|---|
+| PHP code (`*.php`) | GNU GPL v2 or later: see [licenses/GPL-2.0.txt](licenses/GPL-2.0.txt) |
+| CSS, JavaScript, images, documentation, `checksums.json` | Proprietary, all rights reserved: see [licenses/PROPRIETARY.txt](licenses/PROPRIETARY.txt) |
+| The name "Loom Cloud Media Offload" and its branding | Trademark of jeemplugins.com, not licensed |
+
+You may use the plugin on sites you own or manage. You may not sell, resell or redistribute it, or publish copies or forks under its name, without written permission. Full terms: [LICENSE](LICENSE). Versions up to 1.3.0 remain GPL.
+
+Security issues: see [SECURITY.md](SECURITY.md). Releasing a new version: see [docs/releasing.md](docs/releasing.md).
