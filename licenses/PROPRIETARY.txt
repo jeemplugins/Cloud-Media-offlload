@@ -1,0 +1,49 @@
+LOOM CLOUD MEDIA OFFLOAD: PROPRIETARY FILES LICENCE
+Copyright (C) 2026 Jassim Mohammad (jeemplugins.com). All rights reserved.
+
+This licence covers every file in Loom Cloud Media Offload that is not a PHP
+file ("the Proprietary Files"), as described in the LICENSE file at the root
+of the plugin. PHP files are covered by the GNU GPL instead (see
+licenses/GPL-2.0.txt).
+
+1. Grant of use
+   You may install and use the Proprietary Files, without charge, on any
+   number of websites that you own or manage (including client websites you
+   build or maintain), but only as part of an unmodified copy of the plugin
+   obtained from jeemplugins.com or from the official GitHub releases at
+   https://github.com/jeemplugins/Cloud-Media-offlload/releases.
+
+2. Restrictions
+   Without the prior written permission of the copyright holder you may not:
+   a) sell, resell, rent, lease or sublicense the Proprietary Files, or the
+      plugin as a whole, or include them in any product, bundle, theme,
+      marketplace listing, subscription or service that is offered for a fee;
+   b) redistribute, share, mirror or publish the Proprietary Files, or the
+      plugin as a whole, in any form, including on plugin directories,
+      "GPL club" or download sites, file-sharing services or public code
+      repositories;
+   c) modify, translate or create derivative works of the Proprietary Files,
+      except for private changes on a website you own or manage that are not
+      distributed to anyone else;
+   d) remove or alter any copyright, licence or trademark notice.
+
+3. Ownership
+   The Proprietary Files are licensed, not sold. All rights not expressly
+   granted are reserved by the copyright holder.
+
+4. Termination
+   This licence ends automatically if you break any of its terms. When it
+   ends you must stop using and delete all copies of the Proprietary Files.
+
+5. No warranty
+   THE PROPRIETARY FILES ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT.
+
+6. Limitation of liability
+   IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR
+   OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+   ARISING FROM, OUT OF OR IN CONNECTION WITH THE PROPRIETARY FILES OR THEIR
+   USE.
+
+Permission requests: jassim.mohammad@jeemplugins.com

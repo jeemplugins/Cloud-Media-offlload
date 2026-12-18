@@ -151,6 +151,8 @@ In your WordPress database, encrypted with AES-256-GCM. To use your own encrypti
 == Changelog ==
 
 = 1.4.0 =
+* Licence: split licence. PHP code stays GPL v2 or later; CSS, JavaScript, images, documentation and the plugin's name and brand are now proprietary (all rights reserved). Reselling or redistributing the plugin needs written permission. See LICENSE.
+* New: SECURITY.md explains how to report a vulnerability and how the plugin protects your site.
 * New: Download a backup (Health & Repair). Media library, active theme (with parent) and plugin settings without secrets, in one zip or several 500 MB parts. Cloud-only files are fetched; files that cannot be added are listed with the reason. Administrator-only, nonce-checked download; deleted after 24 hours or on request.
 
 = 1.3.0 =

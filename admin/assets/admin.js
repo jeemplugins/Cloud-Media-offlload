@@ -1,4 +1,9 @@
-/* Loom Cloud Media Offload - admin screen behavior */
+/*!
+ * Loom Cloud Media Offload - admin screen behavior
+ * Copyright (C) 2026 Jassim Mohammad (jeemplugins.com). All rights reserved.
+ * Proprietary file: not covered by the GPL. Do not copy, resell or
+ * redistribute without written permission. See LICENSE.
+ */
 ( function () {
 	'use strict';
 

@@ -12,6 +12,11 @@
  * License:           GPL v2 or later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       loom-cloud-media-offload
+ *
+ * Copyright (C) 2026 Jassim Mohammad (jeemplugins.com).
+ * Split licence: the PHP code is GPL v2 or later; all other files (CSS, JS,
+ * images, documentation) and the plugin's name and brand are proprietary,
+ * all rights reserved. See LICENSE.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
