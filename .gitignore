@@ -1,2 +1,4 @@
 # Release zips are attached to GitHub releases, not committed.
 *.zip
+# Release build output (tools/build-release.php).
+dist/

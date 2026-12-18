@@ -62,6 +62,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<p class="cmo-field-help"><?php esc_html_e( 'Every hour, a few files are checked. Broken links are re-shared or re-uploaded, failed uploads are retried, and until a file is fixed visitors get the copy on this server.', 'loom-cloud-media-offload' ); ?></p>
 	</div>
 
+	<div class="cmo-field-row cmo-field-row-checkbox">
+		<label>
+			<input type="checkbox" name="cmo[remote_integrity]" value="1" <?php checked( ! empty( $settings['remote_integrity'] ) ); ?>>
+			<?php esc_html_e( 'Compare plugin files with the checksums published on GitHub', 'loom-cloud-media-offload' ); ?>
+		</label>
+		<p class="cmo-field-help"><?php esc_html_e( 'The daily file check always uses the checksum list shipped with the plugin. Turn this on to also download the list attached to the official GitHub release, which someone who altered files on this server cannot change. This contacts github.com once a day; no site data is sent.', 'loom-cloud-media-offload' ); ?></p>
+	</div>
+
 	<p class="cmo-actions">
 		<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Changes', 'loom-cloud-media-offload' ); ?></button>
 	</p>

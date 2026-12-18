@@ -23,6 +23,8 @@ final class CMO_Admin_Page {
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		add_action( 'wp_ajax_cmo_test_connection', array( $this, 'handle_test_connection' ) );
 		add_action( 'wp_ajax_cmo_tools_batch', array( $this, 'handle_tools_batch' ) );
+		add_action( 'wp_ajax_cmo_integrity_check', array( $this, 'handle_integrity_check' ) );
+		add_action( 'admin_post_cmo_trust_records', array( $this, 'handle_trust_records' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( CMO_PLUGIN_FILE ), array( $this, 'action_links' ) );
 		add_filter( 'plugin_row_meta', array( $this, 'row_meta' ), 10, 2 );
 		add_filter( 'admin_footer_text', array( $this, 'footer_text' ) );
@@ -148,6 +150,8 @@ final class CMO_Admin_Page {
 					'requestError' => __( 'The request failed. Check your connection and try again.', 'loom-cloud-media-offload' ),
 					'saveFirst'    => __( 'You have unsaved changes. Save them first: the test uses the saved settings.', 'loom-cloud-media-offload' ),
 					'running'      => __( 'Working... keep this page open.', 'loom-cloud-media-offload' ),
+					'checking'     => __( 'Checking...', 'loom-cloud-media-offload' ),
+					'noChange'     => __( 'Checked just now. No change since the last check.', 'loom-cloud-media-offload' ),
 					'saveFirstConnect' => __( 'You have unsaved changes. Save them first: Connect uses the saved app credentials.', 'loom-cloud-media-offload' ),
 					'stopped'      => __( 'Stopped.', 'loom-cloud-media-offload' ),
 					/* translators: 1: attachments processed, 2: total */
@@ -266,6 +270,37 @@ final class CMO_Admin_Page {
 		}
 
 		wp_send_json_success( array( 'message' => __( 'Connection works: a test image was uploaded, loaded from its public HTTPS link, and removed.', 'loom-cloud-media-offload' ) ) );
+	}
+
+	public function handle_integrity_check() {
+		$this->check_ajax();
+		$result = CMO_Integrity::run();
+		wp_send_json_success(
+			array(
+				'status'  => $result['status'],
+				'message' => CMO_Integrity::summary( $result ),
+			)
+		);
+	}
+
+	public function handle_trust_records() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to do this.', 'loom-cloud-media-offload' ), 403 );
+		}
+		check_admin_referer( 'cmo_trust_records' );
+		$count = CMO_Media_Offload::instance()->trust_all_records();
+		/* translators: %d: number of records */
+		self::add_notice( 'success', sprintf( __( '%d media records re-signed. Their stored addresses are now trusted again.', 'loom-cloud-media-offload' ), $count ) );
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page' => self::PAGE_SLUG,
+					'tab'  => 'tools',
+				),
+				admin_url( 'admin.php' )
+			)
+		);
+		exit;
 	}
 
 	public function handle_tools_batch() {

@@ -7,3 +7,6 @@ README.md
 .distignore
 .github
 *.zip
+.10x
+tools
+dist

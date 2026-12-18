@@ -30,6 +30,8 @@ The suite runs against a real WordPress install with S3 and Dropbox simulated th
 
 Files in `.distignore` (tests and repository files) are left out of release zips.
 
+Build a release with `php tools/build-release.php`. It writes `dist/loom-cloud-media-offload-<version>.zip` and `dist/checksums.json`. **Attach both to the GitHub release `v<version>`**: the plugin's optional GitHub comparison downloads `checksums.json` from there to detect tampered plugin files.
+
 Before a release, run [Plugin Check](https://github.com/WordPress/plugin-check) on the release build (the plugin folder with `.distignore` entries removed):
 
 ```

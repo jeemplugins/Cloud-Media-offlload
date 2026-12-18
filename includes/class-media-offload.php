@@ -87,6 +87,25 @@ final class CMO_Media_Offload {
 	 * @return array Normalised record, or array() when the attachment is local.
 	 */
 	public function get_record( $attachment_id ) {
+		$data = $this->get_record_raw( $attachment_id );
+		if ( ! $data ) {
+			return array();
+		}
+		if ( ! $this->signature_ok( $data ) ) {
+			$this->flag_tampered( $attachment_id );
+			return array();
+		}
+		return $data;
+	}
+
+	/**
+	 * The stored record without signature checks. Only for re-signing after
+	 * an administrator chose to trust the current records.
+	 *
+	 * @param int $attachment_id
+	 * @return array
+	 */
+	public function get_record_raw( $attachment_id ) {
 		$data = get_post_meta( $attachment_id, self::META_KEY, true );
 		if ( ! is_array( $data ) || empty( $data['provider'] ) || empty( $data['files'] ) || ! is_array( $data['files'] ) ) {
 			return array();
@@ -117,7 +136,8 @@ final class CMO_Media_Offload {
 	 * @param array $record
 	 */
 	public function save_record( $attachment_id, array $record ) {
-		$record['version'] = 2;
+		$record['version'] = 3;
+		$record['sig']     = self::sign( $record );
 		update_post_meta( $attachment_id, self::META_KEY, $record );
 
 		delete_post_meta( $attachment_id, self::INDEX_KEY );
@@ -130,6 +150,123 @@ final class CMO_Media_Offload {
 			}
 		}
 		update_post_meta( $attachment_id, self::HEALTH_KEY, $broken ? 'broken' : 'ok' );
+	}
+
+	/* ---------------------------------------------------------------------
+	 * Record signatures (tamper protection)
+	 * ------------------------------------------------------------------- */
+
+	/**
+	 * Signature over the parts of a record that decide what is served and
+	 * deleted: the provider and each file's path, cloud ID and URL. Status
+	 * fields change on every health check and are not signed.
+	 *
+	 * @param array $record
+	 * @return string
+	 */
+	public static function sign( array $record ) {
+		$files = array();
+		foreach ( (array) $record['files'] as $rel => $file ) {
+			$files[] = array( (string) $rel, (string) ( isset( $file['id'] ) ? $file['id'] : '' ), (string) ( isset( $file['url'] ) ? $file['url'] : '' ) );
+		}
+		usort(
+			$files,
+			function ( $a, $b ) {
+				return strcmp( $a[0], $b[0] );
+			}
+		);
+		return CMO_Encryption::mac( wp_json_encode( array( (string) $record['provider'], $files ) ), 'records/v1' );
+	}
+
+	/**
+	 * @param array $record Raw record.
+	 * @return bool
+	 */
+	private function signature_ok( array $record ) {
+		if ( empty( $record['sig'] ) || ! is_string( $record['sig'] ) ) {
+			// Unsigned records are only accepted until the one-time signing
+			// pass after upgrading to 1.3 has finished.
+			return ! self::records_signed();
+		}
+		return hash_equals( self::sign( $record ), $record['sig'] );
+	}
+
+	/**
+	 * @param int $attachment_id
+	 */
+	private function flag_tampered( $attachment_id ) {
+		if ( 'tampered' === get_post_meta( $attachment_id, self::HEALTH_KEY, true ) ) {
+			return;
+		}
+		update_post_meta( $attachment_id, self::HEALTH_KEY, 'tampered' );
+		CMO_Logger::log( 'error', __( 'This file\'s storage record was changed outside the plugin (signature check failed). It is served from this server and will not be deleted from the cloud. Check it, then use "Trust current records" if the change was intended.', 'loom-cloud-media-offload' ), $attachment_id );
+	}
+
+	/**
+	 * Marks that every record has been signed. Kept as a file, not in the
+	 * database, so an attacker who can only edit the database cannot reopen
+	 * the "unsigned records are accepted" path. The location comes from the
+	 * WP_CONTENT_DIR constant: the uploads folder would not do, because its
+	 * location is the `upload_path` option, which lives in the database.
+	 *
+	 * @return string
+	 */
+	private static function signed_marker_path() {
+		return trailingslashit( WP_CONTENT_DIR ) . '.loom-cloud-media-offload-records-signed.php';
+	}
+
+	/** @return bool */
+	public static function records_signed() {
+		return file_exists( self::signed_marker_path() );
+	}
+
+	/** @return bool Whether the marker was written. */
+	public static function mark_records_signed() {
+		$written = CMO_Provider_Base::filesystem()->put_contents( self::signed_marker_path(), "<?php // Loom Cloud Media Offload: all media records are signed.\n" );
+		if ( ! $written ) {
+			CMO_Logger::log(
+				'error',
+				/* translators: %s: file path */
+				sprintf( __( 'Could not write %s. Until it exists, media records saved before version 1.3 are accepted without a signature. Make the wp-content folder writable for the web server, then load any admin page.', 'loom-cloud-media-offload' ), self::signed_marker_path() )
+			);
+		}
+		return (bool) $written;
+	}
+
+	/** Test and uninstall helper. */
+	public static function clear_signed_marker() {
+		if ( file_exists( self::signed_marker_path() ) ) {
+			wp_delete_file( self::signed_marker_path() );
+		}
+	}
+
+	/**
+	 * Re-signs every record as it is stored now. Only for administrators who
+	 * have checked the records (for example after changing wp-config salts).
+	 *
+	 * @return int Number of records re-signed.
+	 */
+	public function trust_all_records() {
+		$count  = 0;
+		$cursor = 0;
+		do {
+			$ids = CMO_Repair::instance()->next_ids( $cursor, 200, true );
+			foreach ( $ids as $attachment_id ) {
+				$cursor = $attachment_id;
+				$record = $this->get_record_raw( $attachment_id );
+				if ( $record ) {
+					$this->save_record( $attachment_id, $record );
+					$count++;
+				}
+			}
+		} while ( count( $ids ) === 200 );
+		self::mark_records_signed();
+		CMO_Logger::log(
+			'warning',
+			/* translators: %d: number of records */
+			sprintf( __( 'An administrator trusted and re-signed %d media records.', 'loom-cloud-media-offload' ), $count )
+		);
+		return $count;
 	}
 
 	/**
@@ -989,6 +1126,10 @@ final class CMO_Media_Offload {
 		}
 		$record = $this->get_record( $attachment_id );
 		if ( ! $record ) {
+			if ( 'tampered' === get_post_meta( $attachment_id, self::HEALTH_KEY, true ) ) {
+				echo '<span class="cmo-badge cmo-badge-error">' . esc_html__( 'Tampered - served locally', 'loom-cloud-media-offload' ) . '</span>';
+				return;
+			}
 			if ( get_post_meta( $attachment_id, self::PENDING_KEY, true ) ) {
 				echo '<span class="cmo-badge cmo-badge-warning">' . esc_html__( 'Local - retry pending', 'loom-cloud-media-offload' ) . '</span>';
 				return;

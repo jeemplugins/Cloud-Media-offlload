@@ -4,7 +4,7 @@ Tags: offload media, amazon s3, cloud storage, cloudflare r2, google drive
 Requires at least: 5.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.2
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -48,6 +48,8 @@ Before your site uses a cloud copy, Loom loads it from its public HTTPS link, ex
 * Google, Dropbox and Microsoft sign-in uses a one-time security code and PKCE.
 * Two files with the same name never overwrite each other in the cloud.
 * Only administrators can change settings. Authors can offload only their own media.
+* **Tamper detection for plugin files.** Every plugin file is compared once a day with the SHA-256 checksum list shipped with the release. Changed, missing or unexpected files (such as injected PHP) raise a red admin alert. Optionally, the list can also be compared with the copy published on GitHub.
+* **Signed media records.** Each stored cloud address is signed with a key from wp-config.php. A record edited in the database is ignored: the file is served from your server and nothing is deleted from the cloud.
 
 = Full guide and support =
 
@@ -59,6 +61,8 @@ Before your site uses a cloud copy, Loom loads it from its public HTTPS link, ex
 == External services ==
 
 This plugin connects to the cloud storage service you choose, so that it can store your media files there and serve them to visitors. Nothing is sent anywhere until you enter your own credentials and select a provider. All connections use HTTPS.
+
+**GitHub (optional, off by default)** (github.com and GitHub's release download host). Only if you tick "Compare plugin files with the checksums published on GitHub" on the General tab, the plugin downloads the checksum list attached to its official release (https://github.com/jeemplugins/Cloud-Media-offlload/releases) once a day and when you click "Check plugin files now". No site data is sent; GitHub sees an ordinary download request from your server's IP address. GitHub: [terms](https://docs.github.com/site-policy/github-terms/github-terms-of-service), [privacy](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 
 **Amazon S3 or another S3-compatible service** (Cloudflare R2, DigitalOcean Spaces, Backblaze B2, MinIO or the endpoint you enter). The plugin sends your media files, their file names and folder paths, and requests signed with your access key, when you upload, check, repair, move, copy back or delete media. Visitors' browsers load the files from the address you configure. Amazon Web Services: [terms](https://aws.amazon.com/service-terms/), [privacy](https://aws.amazon.com/privacy/). For other S3-compatible services, that provider's terms and privacy policy apply.
 
@@ -127,11 +131,24 @@ Yes. Product images are ordinary Media Library images.
 
 If you turned on "Delete the local copy", open **Health & Repair** and click **Copy files back** first. Deleting the plugin removes its settings and records but not the files in your cloud account.
 
+= How does the plugin detect tampering? =
+
+Two ways. Plugin files are checked daily against the SHA-256 checksum list from their release (Health & Repair > Security shows the result and any affected files). Media records are signed; a record changed directly in the database is ignored and the file is served from your server. The plugin alerts you but never switches itself off, because that would break your images. If files were modified, reinstall the plugin from the official release.
+
+= I changed my wp-config.php salts and files show "Tampered". What now? =
+
+Record signatures use a key from wp-config.php, so new salts make every signature invalid (your saved storage keys also need re-entering). Check that nothing else changed, then click "Trust current records" under Health & Repair > Security.
+
 = Where are my keys stored? =
 
 In your WordPress database, encrypted with AES-256-GCM. To use your own encryption key, define `CMO_ENCRYPTION_KEY` in `wp-config.php` before saving credentials.
 
 == Changelog ==
+
+= 1.3.0 =
+* Security: tamper detection for plugin files. A SHA-256 checksum list ships with every release; files are checked daily, on demand and after updates, with a red admin alert listing changed, missing and unexpected files. Optional comparison with the list published on GitHub (off by default).
+* Security: media records are signed (HMAC-SHA256, key from wp-config.php). Records edited in the database are ignored, served locally, never used to delete cloud files, and flagged "Tampered". Older records are signed automatically once.
+* New Security section on Health & Repair, with "Check plugin files now" and "Trust current records".
 
 = 1.2.2 =
 * New plugin page: jeemplugins.com/cloud-media-offload (Settings screen link and readme updated).
@@ -163,6 +180,9 @@ In your WordPress database, encrypted with AES-256-GCM. To use your own encrypti
 * First release: Amazon S3 (and S3-compatible), Google Drive, Dropbox and OneDrive.
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+Adds tamper detection for plugin files and signed media records. Existing records are signed automatically on the first admin page load.
 
 = 1.2.2 =
 New plugin page and author details. No code or settings change.
