@@ -273,6 +273,24 @@ Loom alerts you but never switches itself off, because switching off would break
 
 Security also covers the day you stop using the plugin.
 
+## Download a backup to your computer
+
+You can save a copy of your media library, and optionally your active theme and the plugin's settings, as a zip file on your own computer.
+
+1. Open **Health & Repair** and find **Download a backup**.
+2. Choose what to include:
+   - **Media library**: every file and image size. Files that are only in the cloud are fetched for the backup.
+   - **Active theme**: if you use a child theme, its parent theme is included too.
+   - **Plugin settings**: storage choices and folders. Secret keys and sign-in tokens are never included, so you re-enter them after restoring.
+3. Click **Create backup** and keep the page open. A progress bar shows how far it has got. If you close the page, click **Continue backup** later.
+4. When it is ready, click **Download backup**. A large library is split into parts of up to 500 MB, each with its own download button.
+
+Only administrators can download a backup. The zip is kept in a protected folder under a random name, and it is deleted automatically after 24 hours. You can also click **Delete backup** once you have saved it.
+
+Inside the zip, `backup-info.json` lists anything that could not be added and why, for example a file that is not on your server and not in the cloud, or a cloud download that failed.
+
+**To restore:** copy the `media` folder's contents into `wp-content/uploads/`, and the `themes` folder's contents into `wp-content/themes/`.
+
 ## Before you deactivate or uninstall
 
 Copy your files back first if you turned on **Delete the local copy**. Without the plugin, WordPress links to the files on your server again, and any file that is only in the cloud would be missing.

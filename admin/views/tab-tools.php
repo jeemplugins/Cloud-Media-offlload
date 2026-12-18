@@ -128,6 +128,89 @@ $cmo_file_badges = array(
 	'unchecked'   => array( 'local', __( 'Not checked yet', 'loom-cloud-media-offload' ) ),
 );
 ?>
+<?php
+$cmo_backup = CMO_Backup::get_job();
+?>
+<div class="cmo-security" id="cmo-backup">
+	<h3><?php esc_html_e( 'Download a backup', 'loom-cloud-media-offload' ); ?></h3>
+	<div class="cmo-tasks">
+		<div class="cmo-task cmo-backup">
+			<div class="cmo-task-text">
+				<p><?php esc_html_e( 'Builds a zip file you can save to your computer. Files that are only in the cloud are fetched for it. Secret keys and sign-in tokens are never included. The zip is deleted automatically after 24 hours.', 'loom-cloud-media-offload' ); ?></p>
+				<fieldset class="cmo-backup-parts">
+					<legend class="screen-reader-text"><?php esc_html_e( 'What to include', 'loom-cloud-media-offload' ); ?></legend>
+					<label><input type="checkbox" name="cmo_backup_media" value="1" checked> <?php esc_html_e( 'Media library (every file and image size)', 'loom-cloud-media-offload' ); ?></label>
+					<label>
+						<input type="checkbox" name="cmo_backup_theme" value="1">
+						<?php
+						$cmo_theme = wp_get_theme();
+						if ( $cmo_theme->get_template() !== $cmo_theme->get_stylesheet() ) {
+							/* translators: 1: active (child) theme name, 2: parent theme name */
+							echo esc_html( sprintf( __( 'Active theme: %1$s (with its parent theme, %2$s)', 'loom-cloud-media-offload' ), $cmo_theme->get( 'Name' ), $cmo_theme->parent() ? $cmo_theme->parent()->get( 'Name' ) : $cmo_theme->get_template() ) );
+						} else {
+							/* translators: %s: theme name */
+							echo esc_html( sprintf( __( 'Active theme: %s', 'loom-cloud-media-offload' ), $cmo_theme->get( 'Name' ) ) );
+						}
+						?>
+					</label>
+					<label><input type="checkbox" name="cmo_backup_settings" value="1"> <?php esc_html_e( 'Plugin settings (without secret keys)', 'loom-cloud-media-offload' ); ?></label>
+				</fieldset>
+
+				<?php if ( $cmo_backup && 'done' === $cmo_backup['status'] ) : ?>
+					<div class="cmo-status-banner is-connected cmo-backup-ready">
+						<span class="dashicons dashicons-yes-alt" aria-hidden="true"></span>
+						<span class="cmo-status-text">
+							<?php
+							echo esc_html(
+								sprintf(
+									/* translators: 1: file size, 2: number of files, 3: human time difference */
+									__( 'Backup ready: %1$s, %2$d files, created %3$s ago.', 'loom-cloud-media-offload' ),
+									size_format( isset( $cmo_backup['size'] ) ? (int) $cmo_backup['size'] : 0 ),
+									(int) $cmo_backup['files'],
+									human_time_diff( (int) $cmo_backup['finished'] )
+								)
+							);
+							if ( $cmo_backup['missing_n'] ) {
+								/* translators: %d: number of files */
+								echo ' ' . esc_html( sprintf( _n( '%d media file could not be added; the reason is in backup-info.json.', '%d media files could not be added; the reasons are in backup-info.json.', (int) $cmo_backup['missing_n'], 'loom-cloud-media-offload' ), (int) $cmo_backup['missing_n'] ) );
+							}
+							?>
+						</span>
+					</div>
+					<p class="cmo-actions">
+						<?php
+						$cmo_zip_count = count( $cmo_backup['zips'] );
+						foreach ( array_keys( $cmo_backup['zips'] ) as $cmo_part ) :
+							$cmo_label = 1 === $cmo_zip_count
+								? __( 'Download backup', 'loom-cloud-media-offload' )
+								/* translators: 1: part number, 2: number of parts */
+								: sprintf( __( 'Download part %1$d of %2$d', 'loom-cloud-media-offload' ), $cmo_part + 1, $cmo_zip_count );
+							?>
+							<a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=cmo_backup_download&part=' . $cmo_part ), 'cmo_backup_download' ) ); ?>"><?php echo esc_html( $cmo_label ); ?></a>
+						<?php endforeach; ?>
+						<a class="button-link cmo-backup-delete" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=cmo_backup_delete' ), 'cmo_backup_delete' ) ); ?>" data-cmo-confirm="<?php esc_attr_e( 'Delete this backup from the server?', 'loom-cloud-media-offload' ); ?>"><?php esc_html_e( 'Delete backup', 'loom-cloud-media-offload' ); ?></a>
+					</p>
+				<?php elseif ( $cmo_backup && 'running' === $cmo_backup['status'] ) : ?>
+					<p class="cmo-field-help"><?php esc_html_e( 'A backup was started but not finished (the page was probably closed). Continue it, or create a new one.', 'loom-cloud-media-offload' ); ?></p>
+				<?php elseif ( $cmo_backup && 'failed' === $cmo_backup['status'] ) : ?>
+					<p class="cmo-test-result is-error"><?php echo esc_html( $cmo_backup['error'] ); ?></p>
+				<?php endif; ?>
+
+				<div class="cmo-backup-progress" hidden>
+					<p class="cmo-progress-text" role="status" aria-live="polite"></p>
+					<progress class="cmo-progress-bar" max="100" value="0"></progress>
+				</div>
+			</div>
+			<div class="cmo-backup-buttons">
+				<?php if ( $cmo_backup && 'running' === $cmo_backup['status'] ) : ?>
+					<button type="button" class="button cmo-backup-continue"><?php esc_html_e( 'Continue backup', 'loom-cloud-media-offload' ); ?></button>
+				<?php endif; ?>
+				<button type="button" class="button cmo-backup-start"><?php esc_html_e( 'Create backup', 'loom-cloud-media-offload' ); ?></button>
+			</div>
+		</div>
+	</div>
+</div>
+
 <div class="cmo-security" id="cmo-security">
 	<h3><?php esc_html_e( 'Security', 'loom-cloud-media-offload' ); ?></h3>
 	<div class="cmo-tasks">

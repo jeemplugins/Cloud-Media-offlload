@@ -112,6 +112,23 @@ final class CMO_Settings {
 	}
 
 	/**
+	 * Settings with every secret field and sign-in token removed, for
+	 * backups. Safe to hand to the site owner.
+	 *
+	 * @return array
+	 */
+	public static function export() {
+		$settings = self::get_settings();
+		foreach ( self::$secret_fields as $provider => $fields ) {
+			foreach ( $fields as $field ) {
+				unset( $settings[ $provider ][ $field ] );
+			}
+			unset( $settings[ $provider ]['expires_at'] );
+		}
+		return $settings;
+	}
+
+	/**
 	 * Settings with every provider's secret fields decrypted, for provider use only.
 	 * Never render these values back into HTML.
 	 *

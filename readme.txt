@@ -4,7 +4,7 @@ Tags: offload media, amazon s3, cloud storage, cloudflare r2, google drive
 Requires at least: 5.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -39,6 +39,7 @@ Before your site uses a cloud copy, Loom loads it from its public HTTPS link, ex
 * Large files upload in chunks (S3 multipart, Google Drive resumable, Dropbox and OneDrive upload sessions), so big videos do not exhaust memory.
 * Edited and regenerated images are synced automatically.
 * Activity log in plain language, with links to each file.
+* **Download a backup** to your computer: the media library (files that live only in the cloud are fetched for it), optionally the active theme (with its parent theme) and the plugin settings without secret keys. Built in small batches, split into 500 MB parts for large libraries, downloadable only by administrators, and deleted automatically after 24 hours.
 * Faster pages: browsers are told to connect to your media host early.
 
 = Security =
@@ -139,11 +140,18 @@ Two ways. Plugin files are checked daily against the SHA-256 checksum list from 
 
 Record signatures use a key from wp-config.php, so new salts make every signature invalid (your saved storage keys also need re-entering). Check that nothing else changed, then click "Trust current records" under Health & Repair > Security.
 
+= Can I download a backup of my media? =
+
+Yes. Open Health & Repair > Download a backup, choose what to include (media library, active theme, plugin settings) and click Create backup. When it is ready, click Download backup. Large libraries are split into parts of up to 500 MB. Files that live only in the cloud are fetched into the backup; anything that cannot be added is listed with the reason in backup-info.json inside the zip. Secret keys and sign-in tokens are never included. To restore, copy media/ into wp-content/uploads/ and themes/ into wp-content/themes/.
+
 = Where are my keys stored? =
 
 In your WordPress database, encrypted with AES-256-GCM. To use your own encryption key, define `CMO_ENCRYPTION_KEY` in `wp-config.php` before saving credentials.
 
 == Changelog ==
+
+= 1.4.0 =
+* New: Download a backup (Health & Repair). Media library, active theme (with parent) and plugin settings without secrets, in one zip or several 500 MB parts. Cloud-only files are fetched; files that cannot be added are listed with the reason. Administrator-only, nonce-checked download; deleted after 24 hours or on request.
 
 = 1.3.0 =
 * Security: tamper detection for plugin files. A SHA-256 checksum list ships with every release; files are checked daily, on demand and after updates, with a red admin alert listing changed, missing and unexpected files. Optional comparison with the list published on GitHub (off by default).
@@ -180,6 +188,9 @@ In your WordPress database, encrypted with AES-256-GCM. To use your own encrypti
 * First release: Amazon S3 (and S3-compatible), Google Drive, Dropbox and OneDrive.
 
 == Upgrade Notice ==
+
+= 1.4.0 =
+Adds "Download a backup" for media, the active theme and plugin settings.
 
 = 1.3.0 =
 Adds tamper detection for plugin files and signed media records. Existing records are signed automatically on the first admin page load.

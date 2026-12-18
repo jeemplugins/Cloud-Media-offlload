@@ -10,3 +10,6 @@
   - [x] T6 Upgrade backfill signs legacy records; "Trust current records" action
   - [x] T7 UI: Health & Repair card, General setting, Media Library badge
   - [x] T8 Tests (integration), Plugin Check, docs/readme/changelog, version 1.3.0
+
+## Feature `media-backup` (2026-12-18)
+- [x] Built, tested (117/117), debugged, documented. Version 1.4.0.
