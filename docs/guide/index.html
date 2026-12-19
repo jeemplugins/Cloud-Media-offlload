@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="lg-standalone">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -89,7 +89,7 @@
 </script>
 
 <style>
-:root {
+.loom-guide {
 	--bg: #ffffff;
 	--surface: #f6f7f7;
 	--surface-2: #f0f6fc;
@@ -105,106 +105,110 @@
 	--radius: 8px;
 	--measure: 72ch;
 	color-scheme: light;
-}
-*, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-body {
-	margin: 0;
+	container-type: inline-size;
+	container-name: loom-guide;
 	background: var(--bg);
 	color: var(--text);
 	font: 17px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+	text-align: left;
 }
-a { color: var(--accent-text); text-underline-offset: 2px; }
-a:hover { text-decoration-thickness: 2px; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
-.skip { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #fff; padding: 8px 14px; z-index: 10; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.skip:focus { left: 16px; top: 16px; }
+.loom-guide, .loom-guide *, .loom-guide *::before, .loom-guide *::after { box-sizing: border-box; }
+/* Page-level rules: only when the guide is opened as its own page, never when its markup is embedded in another page. */
+html.lg-standalone { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: reduce) { html.lg-standalone { scroll-behavior: auto; } }
+html.lg-standalone body { margin: 0; background: #ffffff; }
+.loom-guide :where(a) { color: var(--accent-text); text-underline-offset: 2px; }
+.loom-guide :where(a):hover { text-decoration-thickness: 2px; }
+.loom-guide :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.lg-skip { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #fff; padding: 8px 14px; z-index: 10; }
+.lg-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.lg-skip:focus { left: 16px; top: 16px; }
 
-header.site { border-bottom: 1px solid var(--border); }
-.bar { max-width: 1200px; margin: 0 auto; padding: 14px 16px; display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-.brand { font-weight: 700; text-decoration: none; color: var(--text); }
-.bar nav { display: flex; flex-wrap: wrap; gap: 4px 18px; }
-.bar nav a { font-size: 15px; padding: 6px 0; }
+header.lg-site { border-bottom: 1px solid var(--border); }
+.lg-bar { max-width: 1200px; margin: 0 auto; padding: 14px 16px; display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.lg-brand { font-weight: 700; text-decoration: none; color: var(--text); }
+.lg-bar nav { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.lg-bar nav a { font-size: 15px; padding: 6px 0; }
 
-.hero { background: var(--bg); border-bottom: 1px solid var(--border); }
-.hero-inner { max-width: 1200px; margin: 0 auto; padding: 40px 16px 36px; }
-.crumbs { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
-.crumbs ol { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.crumbs li + li::before { content: "›"; margin-right: 6px; color: var(--muted); }
-h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.15; margin: 0 0 14px; letter-spacing: -0.01em; max-width: 22ch; }
-.lede { font-size: 19px; color: var(--muted); max-width: var(--measure); margin: 0 0 20px; }
-.meta { font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 22px; }
-.cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
-.btn { display: inline-block; padding: 11px 18px; border-radius: 6px; font-weight: 600; text-decoration: none; border: 1px solid var(--accent); }
-.btn-primary { background: var(--accent); color: #fff; }
-.btn-secondary { color: var(--accent-text); background: transparent; }
+.lg-hero { background: var(--bg); border-bottom: 1px solid var(--border); }
+.lg-hero-inner { max-width: 1200px; margin: 0 auto; padding: 40px 16px 36px; }
+.lg-crumbs { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
+.lg-crumbs ol { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.lg-crumbs li + li::before { content: "›"; margin-right: 6px; color: var(--muted); }
+.loom-guide h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.15; margin: 0 0 14px; letter-spacing: -0.01em; max-width: 22ch; }
+.lg-lede { font-size: 19px; color: var(--muted); max-width: var(--measure); margin: 0 0 20px; }
+.lg-meta { font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 22px; }
+.lg-cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.lg-btn { display: inline-block; padding: 11px 18px; border-radius: 6px; font-weight: 600; text-decoration: none; border: 1px solid var(--accent); }
+.lg-btn-primary { background: var(--accent); color: #fff; }
+.lg-btn-secondary { color: var(--accent-text); background: transparent; }
 
-.layout { max-width: 1200px; margin: 0 auto; padding: 32px 16px 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; }
-@media (min-width: 720px) { .layout { grid-template-columns: clamp(200px, 24vw, 260px) minmax(0, 1fr); gap: clamp(24px, 3vw, 40px); } }
+.lg-layout { max-width: 1200px; margin: 0 auto; padding: 32px 16px 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; }
+@container loom-guide (min-width: 720px) { .lg-layout { grid-template-columns: clamp(200px, 24cqi, 260px) minmax(0, 1fr); gap: clamp(24px, 3cqi, 40px); } }
 
-.toc { font-size: 15px; }
-.toc details { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 12px 16px; }
-.toc summary { font-weight: 600; cursor: pointer; }
-.toc ol { margin: 10px 0 0; padding-left: 20px; }
-.toc li { margin: 6px 0; }
-.toc a { text-decoration: none; }
-.toc a:hover { text-decoration: underline; }
-@media (min-width: 720px) {
-	.toc { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow: auto; }
+.loom-guide .lg-toc { font-size: 15px; position: static; float: none; width: auto; height: auto; inset: auto; transform: none; z-index: auto; margin: 0; }
+.loom-guide .lg-toc details { position: static; }
+.lg-toc details { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 12px 16px; }
+.lg-toc summary { font-weight: 600; cursor: pointer; }
+.lg-toc ol { margin: 10px 0 0; padding-left: 20px; }
+.lg-toc li { margin: 6px 0; }
+.lg-toc a { text-decoration: none; }
+.lg-toc a:hover { text-decoration: underline; }
+@container loom-guide (min-width: 720px) {
+	.loom-guide .lg-toc { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow: auto; }
 }
 
-article { max-width: var(--measure); min-width: 0; }
-article h2 { font-size: 28px; line-height: 1.25; margin: 56px 0 14px; scroll-margin-top: 16px; padding-top: 8px; border-top: 1px solid var(--border); }
-article h2:first-of-type { margin-top: 0; border-top: 0; padding-top: 0; }
-article h3 { font-size: 21px; margin: 32px 0 10px; scroll-margin-top: 16px; }
-article p, article li { max-width: var(--measure); }
-article ol, article ul { padding-left: 24px; }
-article li { margin: 6px 0; }
-article li > ul, article li > ol { margin-top: 6px; }
-code { font: 0.9em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code-bg); padding: 2px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-pre { background: var(--code-bg); padding: 14px 16px; border-radius: var(--radius); overflow-x: auto; }
-pre code { padding: 0; background: none; }
-kbd, .ui { font-weight: 600; }
+.loom-guide article { max-width: var(--measure); min-width: 0; }
+.loom-guide article h2 { font-size: 28px; line-height: 1.25; margin: 56px 0 14px; scroll-margin-top: 16px; padding-top: 8px; border-top: 1px solid var(--border); }
+.loom-guide article h2:first-of-type { margin-top: 0; border-top: 0; padding-top: 0; }
+.loom-guide article h3 { font-size: 21px; margin: 32px 0 10px; scroll-margin-top: 16px; }
+.loom-guide article p, .loom-guide article li { max-width: var(--measure); }
+.loom-guide article ol, .loom-guide article ul { padding-left: 24px; }
+.loom-guide article li { margin: 6px 0; }
+.loom-guide article li > ul, .loom-guide article li > ol { margin-top: 6px; }
+.loom-guide code { font: 0.9em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code-bg); padding: 2px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.loom-guide pre { background: var(--code-bg); padding: 14px 16px; border-radius: var(--radius); overflow-x: auto; }
+.loom-guide pre code { padding: 0; background: none; }
+.loom-guide kbd, .lg-ui { font-weight: 600; }
 
-.table-wrap { overflow-x: auto; margin: 18px 0; border: 1px solid var(--border); border-radius: var(--radius); }
-table { border-collapse: collapse; width: 100%; font-size: 15px; }
-th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--border); }
-thead th { background: var(--surface); font-weight: 600; }
-tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
-tbody th { font-weight: 600; }
+.lg-table-wrap { overflow-x: auto; margin: 18px 0; border: 1px solid var(--border); border-radius: var(--radius); }
+.loom-guide table { border-collapse: collapse; width: 100%; font-size: 15px; }
+.loom-guide th, .loom-guide td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.loom-guide thead th { background: var(--surface); font-weight: 600; }
+.loom-guide tbody tr:last-child td, .loom-guide tbody tr:last-child th { border-bottom: 0; }
+.loom-guide tbody th { font-weight: 600; }
 
-.callout { border-left: 4px solid var(--accent); background: var(--surface-2); padding: 14px 18px; border-radius: 0 var(--radius) var(--radius) 0; margin: 20px 0; }
-.callout.warn { border-left-color: var(--warn-border); background: var(--warn-bg); }
-.callout p { margin: 0; }
-.callout p + p { margin-top: 8px; }
-.rules { list-style: none; padding: 0; counter-reset: rule; display: grid; gap: 12px; }
-.rules li { counter-increment: rule; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px 14px 56px; position: relative; margin: 0; }
-.rules li::before { content: counter(rule); position: absolute; left: 16px; top: 14px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; }
-.faq details { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; margin: 10px 0; }
-.faq summary { font-weight: 600; cursor: pointer; }
-.faq summary h3 { display: inline; font-size: 18px; margin: 0; }
-.faq details p { margin: 10px 0 0; }
+.lg-callout { border-left: 4px solid var(--accent); background: var(--surface-2); padding: 14px 18px; border-radius: 0 var(--radius) var(--radius) 0; margin: 20px 0; }
+.lg-callout.lg-warn { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.lg-callout p { margin: 0; }
+.lg-callout p + p { margin-top: 8px; }
+.lg-rules { list-style: none; padding: 0; counter-reset: rule; display: grid; gap: 12px; }
+.lg-rules li { counter-increment: rule; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px 14px 56px; position: relative; margin: 0; }
+.lg-rules li::before { content: counter(rule); position: absolute; left: 16px; top: 14px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; }
+.lg-faq details { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; margin: 10px 0; }
+.lg-faq summary { font-weight: 600; cursor: pointer; }
+.lg-faq summary h3 { display: inline; font-size: 18px; margin: 0; }
+.lg-faq details p { margin: 10px 0 0; }
 
-.next { margin-top: 48px; padding: 22px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-.next h2 { margin-top: 0; border-top: 0; padding-top: 0; }
-footer.site { border-top: 1px solid var(--border); color: var(--muted); font-size: 14px; }
-footer.site .bar { padding: 24px 16px; }
-.to-top { font-size: 14px; }
+.lg-next { margin-top: 48px; padding: 22px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.lg-next h2 { margin-top: 0; border-top: 0; padding-top: 0; }
+footer.lg-site { border-top: 1px solid var(--border); color: var(--muted); font-size: 14px; }
+footer.lg-site .lg-bar { padding: 24px 16px; }
+.lg-to-top { font-size: 14px; }
 @media print {
-	.toc, header.site nav, .cta-row, .to-top { display: none; }
-	.layout { display: block; }
-	a { color: inherit; }
+	.lg-toc, header.lg-site nav, .lg-cta-row, .lg-to-top { display: none; }
+	.lg-layout { display: block; }
+	.loom-guide a { color: inherit; }
 }
 </style>
 </head>
 <body>
-<a class="skip" href="#content">Skip to the guide</a>
+<div class="loom-guide">
+<a class="lg-skip" href="#content">Skip to the guide</a>
 
-<header class="site">
-	<div class="bar">
-		<a class="brand" href="https://jeemplugins.com/">jeemplugins.com</a>
+<header class="lg-site">
+	<div class="lg-bar">
+		<a class="lg-brand" href="https://jeemplugins.com/">jeemplugins.com</a>
 		<nav aria-label="Site">
 			<a href="https://jeemplugins.com/cloud-media-offload">Plugin page</a>
 			<a href="https://github.com/jeemplugins/Cloud-Media-offlload/releases/latest">Download</a>
@@ -214,9 +218,9 @@ footer.site .bar { padding: 24px 16px; }
 </header>
 
 <main id="content">
-<div class="hero">
-	<div class="hero-inner">
-		<nav class="crumbs" aria-label="Breadcrumb">
+<div class="lg-hero">
+	<div class="lg-hero-inner">
+		<nav class="lg-crumbs" aria-label="Breadcrumb">
 			<ol>
 				<li><a href="https://jeemplugins.com/">jeemplugins.com</a></li>
 				<li><a href="https://jeemplugins.com/cloud-media-offload">Loom Cloud Media Offload</a></li>
@@ -224,22 +228,22 @@ footer.site .bar { padding: 24px 16px; }
 			</ol>
 		</nav>
 		<h1>How to offload WordPress media to the cloud, without a single broken image</h1>
-		<p class="lede">A step-by-step guide to Loom Cloud Media Offload. Move your Media Library to Amazon S3, Cloudflare R2, DigitalOcean Spaces, Backblaze B2, Google Drive, Dropbox or OneDrive, and keep every image on your site working.</p>
-		<p class="meta">
+		<p class="lg-lede">A step-by-step guide to Loom Cloud Media Offload. Move your Media Library to Amazon S3, Cloudflare R2, DigitalOcean Spaces, Backblaze B2, Google Drive, Dropbox or OneDrive, and keep every image on your site working.</p>
+		<p class="lg-meta">
 			<span>For version 1.4.0</span>
 			<span>Updated <time datetime="2026-12-19">19 December 2026</time></span>
 			<span>About 20 minutes to set up</span>
 			<span>No coding needed</span>
 		</p>
-		<div class="cta-row">
-			<a class="btn btn-primary" href="https://github.com/jeemplugins/Cloud-Media-offlload/releases/latest">Download the plugin</a>
-			<a class="btn btn-secondary" href="#connect">Jump to setup</a>
+		<div class="lg-cta-row">
+			<a class="lg-btn lg-btn-primary" href="https://github.com/jeemplugins/Cloud-Media-offlload/releases/latest">Download the plugin</a>
+			<a class="lg-btn lg-btn-secondary" href="#connect">Jump to setup</a>
 		</div>
 	</div>
 </div>
 
-<div class="layout">
-	<aside class="toc" aria-label="On this page">
+<div class="lg-layout">
+	<aside class="lg-toc" aria-label="On this page">
 		<details open>
 			<summary>On this page</summary>
 			<ol>
@@ -272,7 +276,7 @@ footer.site .bar { padding: 24px 16px; }
 
 	<h2 id="what-it-does">What Loom Cloud Media Offload does</h2>
 	<p>Loom stores the files in your Media Library in cloud storage and serves them from there. Four rules keep your pages working:</p>
-	<ol class="rules">
+	<ol class="lg-rules">
 		<li><strong>Checked before it's used.</strong> After each upload, Loom opens the file from its public link over HTTPS. Your site switches to the cloud copy only when that check passes.</li>
 		<li><strong>A safety net stays in place.</strong> If you ask Loom to delete local copies, it deletes them only after every size of the image has passed the check.</li>
 		<li><strong>Problems fix themselves where possible.</strong> Every hour, Loom checks a few files. If a link has stopped working, visitors get the copy on your server while Loom repairs the link.</li>
@@ -282,7 +286,7 @@ footer.site .bar { padding: 24px 16px; }
 
 	<h2 id="requirements">Before you start: requirements</h2>
 	<p>To offload WordPress media to the cloud with Loom, you need a reasonably modern server and a secure site.</p>
-	<div class="table-wrap">
+	<div class="lg-table-wrap">
 	<table>
 		<thead><tr><th scope="col">You need</th><th scope="col">Why</th></tr></thead>
 		<tbody>
@@ -293,13 +297,13 @@ footer.site .bar { padding: 24px 16px; }
 		</tbody>
 	</table>
 	</div>
-	<p>Not sure which PHP version you have? Look in <span class="ui">Tools → Site Health → Info → Server</span>. Your host can upgrade it for you.</p>
+	<p>Not sure which PHP version you have? Look in <span class="lg-ui">Tools → Site Health → Info → Server</span>. Your host can upgrade it for you.</p>
 
 	<h2 id="choose-storage">Which cloud storage should you choose?</h2>
 	<p>Choose <strong>Amazon S3 or an S3-compatible service</strong> for any site that gets real traffic or relies on image search. Choose <strong>Google Drive, Dropbox or OneDrive</strong> for small sites, staging sites or archives.</p>
-	<div class="table-wrap">
+	<div class="lg-table-wrap">
 	<table>
-		<caption class="sr-only">Comparison of cloud storage options for WordPress media</caption>
+		<caption class="lg-sr-only">Comparison of cloud storage options for WordPress media</caption>
 		<thead>
 			<tr><th scope="col"></th><th scope="col">Amazon S3, Cloudflare R2, DigitalOcean Spaces, Backblaze B2</th><th scope="col">Google Drive</th><th scope="col">Dropbox</th><th scope="col">OneDrive</th></tr>
 		</thead>
@@ -321,10 +325,10 @@ footer.site .bar { padding: 24px 16px; }
 	<p>Installation takes a minute.</p>
 	<ol>
 		<li><a href="https://github.com/jeemplugins/Cloud-Media-offlload/releases/latest">Download the latest release</a>. The file is called <code>loom-cloud-media-offload-1.4.0.zip</code>. Don't unzip it.</li>
-		<li>In WordPress, go to <span class="ui">Plugins → Add New → Upload Plugin</span>.</li>
-		<li>Choose the zip file and click <span class="ui">Install Now</span>.</li>
-		<li>Click <span class="ui">Activate</span>.</li>
-		<li>Open <span class="ui">Loom Cloud</span> in the left-hand admin menu.</li>
+		<li>In WordPress, go to <span class="lg-ui">Plugins → Add New → Upload Plugin</span>.</li>
+		<li>Choose the zip file and click <span class="lg-ui">Install Now</span>.</li>
+		<li>Click <span class="lg-ui">Activate</span>.</li>
+		<li>Open <span class="lg-ui">Loom Cloud</span> in the left-hand admin menu.</li>
 	</ol>
 	<p>The settings screen has three parts:</p>
 	<ul>
@@ -343,99 +347,99 @@ footer.site .bar { padding: 24px 16px; }
 		<li><strong>Create a bucket</strong> in your provider's dashboard. Note its name and region, for example <code>us-east-1</code>. Cloudflare R2 uses <code>auto</code>.</li>
 		<li><strong>Create an access key</strong> for a user that may upload, read and delete objects in that bucket. On AWS, give an IAM user <code>s3:PutObject</code>, <code>s3:GetObject</code>, <code>s3:DeleteObject</code> and <code>s3:AbortMultipartUpload</code> on the bucket.</li>
 		<li><strong>Make the files publicly readable.</strong> Either allow public read access with a bucket policy, or put a CDN or custom domain in front of the bucket.</li>
-		<li>In WordPress, open the <span class="ui">Amazon S3</span> tab and fill in:
+		<li>In WordPress, open the <span class="lg-ui">Amazon S3</span> tab and fill in:
 			<ul>
-				<li><span class="ui">Access Key ID</span> and <span class="ui">Secret Access Key</span>.</li>
-				<li><span class="ui">Bucket name</span> and <span class="ui">Region</span>.</li>
-				<li><span class="ui">Destination folder</span> (optional), for example <code>wp-content/uploads</code>. Files keep their year and month folders inside it.</li>
-				<li><span class="ui">Public file URL</span> (optional), for example <code>https://media.yoursite.com</code>. Use it for a CDN or custom domain. Cloudflare R2 needs it, because R2's upload address isn't public: enter your <code>r2.dev</code> address or your own domain.</li>
+				<li><span class="lg-ui">Access Key ID</span> and <span class="lg-ui">Secret Access Key</span>.</li>
+				<li><span class="lg-ui">Bucket name</span> and <span class="lg-ui">Region</span>.</li>
+				<li><span class="lg-ui">Destination folder</span> (optional), for example <code>wp-content/uploads</code>. Files keep their year and month folders inside it.</li>
+				<li><span class="lg-ui">Public file URL</span> (optional), for example <code>https://media.yoursite.com</code>. Use it for a CDN or custom domain. Cloudflare R2 needs it, because R2's upload address isn't public: enter your <code>r2.dev</code> address or your own domain.</li>
 			</ul>
 		</li>
-		<li>For any service other than Amazon, open <span class="ui">Advanced</span> and enter the <span class="ui">Custom endpoint</span>, for example <code>https://&lt;account-id&gt;.r2.cloudflarestorage.com</code>. Tick <span class="ui">Use path-style URLs</span> if your provider asks for it.</li>
-		<li>Choose the <span class="ui">Object ACL</span> (the access setting for each file):
+		<li>For any service other than Amazon, open <span class="lg-ui">Advanced</span> and enter the <span class="lg-ui">Custom endpoint</span>, for example <code>https://&lt;account-id&gt;.r2.cloudflarestorage.com</code>. Tick <span class="lg-ui">Use path-style URLs</span> if your provider asks for it.</li>
+		<li>Choose the <span class="lg-ui">Object ACL</span> (the access setting for each file):
 			<ul>
 				<li><strong>Public read</strong> for most buckets.</li>
 				<li><strong>None</strong> if your bucket has ACLs switched off. Many buckets created since 2023 do. Make the files public with a bucket policy instead.</li>
 				<li><strong>Private</strong> only if a CDN reads the files for you.</li>
 			</ul>
 		</li>
-		<li>Click <span class="ui">Save Changes</span>, then <span class="ui">Test Connection</span>.</li>
+		<li>Click <span class="lg-ui">Save Changes</span>, then <span class="lg-ui">Test Connection</span>.</li>
 	</ol>
-	<div class="callout"><p>Addresses must start with <code>https://</code>. Loom won't save an <code>http://</code> endpoint.</p></div>
+	<div class="lg-callout"><p>Addresses must start with <code>https://</code>. Loom won't save an <code>http://</code> endpoint.</p></div>
 	<!-- INTERNAL LINK (when published): /cloud-media-offload/guide/amazon-s3/ "offload WordPress media to Amazon S3" and /cloud-media-offload/guide/cloudflare-r2/ "serve WordPress images from Cloudflare R2" -->
 
 	<h3 id="connect-google-drive">Google Drive</h3>
 	<p>You need a Google Cloud project with the Drive API switched on.</p>
 	<ol>
-		<li>In the Google Cloud Console, create a project and enable the <span class="ui">Google Drive API</span>.</li>
-		<li>Set up the <span class="ui">OAuth consent screen</span>. External is fine. Add your Google account as a test user.</li>
-		<li>Create <span class="ui">OAuth client</span> credentials of type <span class="ui">Web application</span>.</li>
-		<li>Copy the <span class="ui">Redirect URI</span> from Loom's Google Drive tab and add it to the client's authorized redirect URIs.</li>
-		<li>Paste the <span class="ui">Client ID</span> and <span class="ui">Client Secret</span> into Loom. Optionally add a <span class="ui">Destination folder ID</span>: the long code at the end of a Drive folder's web address.</li>
-		<li>Click <span class="ui">Save Changes</span>, then <span class="ui">Connect</span>, and approve access in the Google window.</li>
-		<li>Back in WordPress, click <span class="ui">Test Connection</span>.</li>
+		<li>In the Google Cloud Console, create a project and enable the <span class="lg-ui">Google Drive API</span>.</li>
+		<li>Set up the <span class="lg-ui">OAuth consent screen</span>. External is fine. Add your Google account as a test user.</li>
+		<li>Create <span class="lg-ui">OAuth client</span> credentials of type <span class="lg-ui">Web application</span>.</li>
+		<li>Copy the <span class="lg-ui">Redirect URI</span> from Loom's Google Drive tab and add it to the client's authorized redirect URIs.</li>
+		<li>Paste the <span class="lg-ui">Client ID</span> and <span class="lg-ui">Client Secret</span> into Loom. Optionally add a <span class="lg-ui">Destination folder ID</span>: the long code at the end of a Drive folder's web address.</li>
+		<li>Click <span class="lg-ui">Save Changes</span>, then <span class="lg-ui">Connect</span>, and approve access in the Google window.</li>
+		<li>Back in WordPress, click <span class="lg-ui">Test Connection</span>.</li>
 	</ol>
 	<p>Loom only asks for access to the files it creates, not to your whole Drive.</p>
 
 	<h3 id="connect-dropbox">Dropbox</h3>
 	<p>You need a Dropbox app.</p>
 	<ol>
-		<li>In the Dropbox App Console, click <span class="ui">Create app</span>. Choose <span class="ui">Scoped access</span> and either <span class="ui">App folder</span> or <span class="ui">Full Dropbox</span>.</li>
-		<li>On the app's <span class="ui">Permissions</span> tab, enable <code>files.content.write</code>, <code>files.content.read</code> and <code>sharing.write</code>, then submit.</li>
-		<li>On the <span class="ui">Settings</span> tab, add Loom's <span class="ui">Redirect URI</span> under OAuth 2 redirect URIs.</li>
-		<li>Paste the <span class="ui">App Key</span> and <span class="ui">App Secret</span> into Loom. The <span class="ui">Destination folder</span> is <code>wp-media</code> unless you change it.</li>
-		<li>Click <span class="ui">Save Changes</span>, then <span class="ui">Connect</span>, and approve access.</li>
-		<li>Click <span class="ui">Test Connection</span>.</li>
+		<li>In the Dropbox App Console, click <span class="lg-ui">Create app</span>. Choose <span class="lg-ui">Scoped access</span> and either <span class="lg-ui">App folder</span> or <span class="lg-ui">Full Dropbox</span>.</li>
+		<li>On the app's <span class="lg-ui">Permissions</span> tab, enable <code>files.content.write</code>, <code>files.content.read</code> and <code>sharing.write</code>, then submit.</li>
+		<li>On the <span class="lg-ui">Settings</span> tab, add Loom's <span class="lg-ui">Redirect URI</span> under OAuth 2 redirect URIs.</li>
+		<li>Paste the <span class="lg-ui">App Key</span> and <span class="lg-ui">App Secret</span> into Loom. The <span class="lg-ui">Destination folder</span> is <code>wp-media</code> unless you change it.</li>
+		<li>Click <span class="lg-ui">Save Changes</span>, then <span class="lg-ui">Connect</span>, and approve access.</li>
+		<li>Click <span class="lg-ui">Test Connection</span>.</li>
 	</ol>
 
 	<h3 id="connect-onedrive">OneDrive</h3>
 	<p>You need an app registration in Microsoft Azure.</p>
 	<ol>
-		<li>In the Azure Portal, open <span class="ui">App registrations</span> and click <span class="ui">New registration</span>.</li>
-		<li>Under <span class="ui">Redirect URI</span>, choose <span class="ui">Web</span> and paste Loom's redirect URI.</li>
-		<li>Under <span class="ui">Certificates &amp; secrets</span>, create a client secret. Copy its value straight away, because Azure hides it later.</li>
-		<li>Under <span class="ui">API permissions</span>, add the Microsoft Graph delegated permissions <code>Files.ReadWrite</code>, <code>User.Read</code> and <code>offline_access</code>.</li>
-		<li>Paste the <span class="ui">Application (client) ID</span> and <span class="ui">Client Secret</span> into Loom. Leave <span class="ui">Tenant</span> as <code>common</code> unless your app is limited to one organization. The <span class="ui">Destination folder</span> is <code>wp-media</code> unless you change it.</li>
-		<li>Click <span class="ui">Save Changes</span>, then <span class="ui">Connect</span>, and approve access.</li>
-		<li>Click <span class="ui">Test Connection</span>.</li>
+		<li>In the Azure Portal, open <span class="lg-ui">App registrations</span> and click <span class="lg-ui">New registration</span>.</li>
+		<li>Under <span class="lg-ui">Redirect URI</span>, choose <span class="lg-ui">Web</span> and paste Loom's redirect URI.</li>
+		<li>Under <span class="lg-ui">Certificates &amp; secrets</span>, create a client secret. Copy its value straight away, because Azure hides it later.</li>
+		<li>Under <span class="lg-ui">API permissions</span>, add the Microsoft Graph delegated permissions <code>Files.ReadWrite</code>, <code>User.Read</code> and <code>offline_access</code>.</li>
+		<li>Paste the <span class="lg-ui">Application (client) ID</span> and <span class="lg-ui">Client Secret</span> into Loom. Leave <span class="lg-ui">Tenant</span> as <code>common</code> unless your app is limited to one organization. The <span class="lg-ui">Destination folder</span> is <code>wp-media</code> unless you change it.</li>
+		<li>Click <span class="lg-ui">Save Changes</span>, then <span class="lg-ui">Connect</span>, and approve access.</li>
+		<li>Click <span class="lg-ui">Test Connection</span>.</li>
 	</ol>
 
 	<h3 id="test-connection">What Test Connection proves</h3>
 	<p>Test Connection does more than check your password. It uploads a tiny image, loads it from its public HTTPS link as a visitor would, and deletes it again. If visitors couldn't see your files, the test tells you why before anything goes live.</p>
-	<div class="callout"><p>Changed a field? Save first. Test Connection and Connect both use the saved settings, and Loom reminds you if you forget.</p></div>
+	<div class="lg-callout"><p>Changed a field? Save first. Test Connection and Connect both use the saved settings, and Loom reminds you if you forget.</p></div>
 
 	<h2 id="turn-on">Turn it on for new uploads</h2>
 	<p>New uploads go to the cloud as soon as you choose a provider.</p>
 	<ol>
-		<li>Open the <span class="ui">General</span> tab.</li>
-		<li>Select your connected provider. Its card shows <span class="ui">Connected</span>.</li>
-		<li>Leave <span class="ui">Delete the local copy after a verified upload</span> off for now.</li>
-		<li>Leave <span class="ui">Check and repair cloud files automatically</span> on.</li>
-		<li>Click <span class="ui">Save Changes</span>.</li>
+		<li>Open the <span class="lg-ui">General</span> tab.</li>
+		<li>Select your connected provider. Its card shows <span class="lg-ui">Connected</span>.</li>
+		<li>Leave <span class="lg-ui">Delete the local copy after a verified upload</span> off for now.</li>
+		<li>Leave <span class="lg-ui">Check and repair cloud files automatically</span> on.</li>
+		<li>Click <span class="lg-ui">Save Changes</span>.</li>
 	</ol>
-	<p>Now upload one test image to the Media Library and add it to a draft post. Preview the post: the image should look exactly as before. In <span class="ui">Media → Library</span> (list view), the new <span class="ui">Storage</span> column shows the provider's name.</p>
+	<p>Now upload one test image to the Media Library and add it to a draft post. Preview the post: the image should look exactly as before. In <span class="lg-ui">Media → Library</span> (list view), the new <span class="lg-ui">Storage</span> column shows the provider's name.</p>
 
 	<h2 id="offload-existing">Offload your existing media library</h2>
 	<p>Loom doesn't move existing files on its own, so you decide when it happens.</p>
 	<ol>
-		<li>Open the <span class="ui">Health &amp; Repair</span> tab.</li>
-		<li>Under <span class="ui">Offload or move media</span>, click <span class="ui">Start offloading</span>.</li>
+		<li>Open the <span class="lg-ui">Health &amp; Repair</span> tab.</li>
+		<li>Under <span class="lg-ui">Offload or move media</span>, click <span class="lg-ui">Start offloading</span>.</li>
 		<li>Keep the page open. A progress bar shows how many files have been checked, and any problems are listed below it.</li>
-		<li>Click <span class="ui">Stop</span> at any time. Run it again later and it continues with the files that aren't in the cloud yet.</li>
+		<li>Click <span class="lg-ui">Stop</span> at any time. Run it again later and it continues with the files that aren't in the cloud yet.</li>
 	</ol>
 	<p>Each file is uploaded, checked over HTTPS, and only then used by your site. A large library can take a while, because every image size is a separate file.</p>
-	<p>To move only a few files, go to <span class="ui">Media → Library</span> in list view, tick them, and choose <span class="ui">Offload to cloud storage</span> from <span class="ui">Bulk actions</span>.</p>
+	<p>To move only a few files, go to <span class="lg-ui">Media → Library</span> in list view, tick them, and choose <span class="lg-ui">Offload to cloud storage</span> from <span class="lg-ui">Bulk actions</span>.</p>
 
 	<h2 id="delete-local">Should you delete the local copies?</h2>
 	<p>Wait until you're sure your pages look right. Your local files are a safety net, and there's no rush to remove them.</p>
-	<p>When you're ready, tick <span class="ui">Delete the local copy after a verified upload</span> on the General tab. From then on:</p>
+	<p>When you're ready, tick <span class="lg-ui">Delete the local copy after a verified upload</span> on the General tab. From then on:</p>
 	<ul>
 		<li>Loom deletes a file from your server only after every size of it has loaded from the cloud over HTTPS.</li>
 		<li>If a file fails the check, the local copy stays and your site keeps using it.</li>
 		<li>If a cloud link breaks later, Loom copies the file back from the cloud before it serves it from your server.</li>
 	</ul>
-	<div class="callout warn">
-		<p><strong>Two things need the local file:</strong> editing an image in WordPress (crop, rotate, scale) and regenerating thumbnails. If you plan to do either, copy the file back first with the bulk action <span class="ui">Copy files back to this server</span>.</p>
+	<div class="lg-callout lg-warn">
+		<p><strong>Two things need the local file:</strong> editing an image in WordPress (crop, rotate, scale) and regenerating thumbnails. If you plan to do either, copy the file back first with the bulk action <span class="lg-ui">Copy files back to this server</span>.</p>
 	</div>
 	<!-- INTERNAL LINK (when published): /cloud-media-offload/guide/free-up-disk-space/ "free up WordPress disk space" -->
 
@@ -449,7 +453,7 @@ footer.site .bar { padding: 24px 16px; }
 		<li>Uploading the file again from your server.</li>
 		<li>Copying the file back to your server, so the site can serve it.</li>
 	</ol>
-	<p><strong>Failed uploads are retried.</strong> If the storage service is down when you upload, the file stays on your server, the Storage column says <span class="ui">Local - retry pending</span>, and Loom tries again each hour, up to five attempts in total.</p>
+	<p><strong>Failed uploads are retried.</strong> If the storage service is down when you upload, the file stays on your server, the Storage column says <span class="lg-ui">Local - retry pending</span>, and Loom tries again each hour, up to five attempts in total.</p>
 	<p><strong>You can see everything.</strong> The Health &amp; Repair tab shows:</p>
 	<ul>
 		<li><strong>Media files</strong>: everything in your library.</li>
@@ -457,26 +461,26 @@ footer.site .bar { padding: 24px 16px; }
 		<li><strong>Only on this server</strong>: files not offloaded yet.</li>
 		<li><strong>Need attention</strong>: files Loom couldn't fix alone, plus uploads waiting for a retry.</li>
 	</ul>
-	<p>The <span class="ui">Activity log</span> below lists what happened and when, with a link to each file. <strong>Need attention doesn't mean your site is broken.</strong> It means Loom is serving those files from your server and wants you to read the reason in the log.</p>
-	<p>To check everything now, click <span class="ui">Check and repair now</span>. To check a few files, use the <span class="ui">Check and repair cloud files</span> bulk action in the Media Library.</p>
-	<div class="callout"><p>Hourly checks rely on WordPress's built-in scheduler, which runs when your site gets visits. On a very quiet site, ask your host to set up a real cron job for <code>wp-cron.php</code>.</p></div>
+	<p>The <span class="lg-ui">Activity log</span> below lists what happened and when, with a link to each file. <strong>Need attention doesn't mean your site is broken.</strong> It means Loom is serving those files from your server and wants you to read the reason in the log.</p>
+	<p>To check everything now, click <span class="lg-ui">Check and repair now</span>. To check a few files, use the <span class="lg-ui">Check and repair cloud files</span> bulk action in the Media Library.</p>
+	<div class="lg-callout"><p>Hourly checks rely on WordPress's built-in scheduler, which runs when your site gets visits. On a very quiet site, ask your host to set up a real cron job for <code>wp-cron.php</code>.</p></div>
 	<!-- INTERNAL LINK (when published): /cloud-media-offload/guide/fix-broken-images/ "fix broken images after offloading" -->
 
 	<h2 id="switch">Switch to a different storage provider</h2>
 	<p>You can move from one storage service to another at any time, for example from Dropbox to Cloudflare R2.</p>
 	<ol>
-		<li>Connect the new provider on its tab and click <span class="ui">Test Connection</span>.</li>
-		<li>Select it on the <span class="ui">General</span> tab and save. New uploads now go there.</li>
-		<li>Open <span class="ui">Health &amp; Repair</span> and click <span class="ui">Start offloading</span>.</li>
+		<li>Connect the new provider on its tab and click <span class="lg-ui">Test Connection</span>.</li>
+		<li>Select it on the <span class="lg-ui">General</span> tab and save. New uploads now go there.</li>
+		<li>Open <span class="lg-ui">Health &amp; Repair</span> and click <span class="lg-ui">Start offloading</span>.</li>
 	</ol>
 	<p>For each file, Loom works in a fixed order: <strong>copy, check, switch, clean up</strong>. It copies the file to the new storage (downloading it from the old one if your server no longer has it), checks the new link over HTTPS, switches your site to it, and only then deletes the old copy. If the new links don't work, Loom undoes the move and the file stays where it was.</p>
-	<p>Until you run <span class="ui">Start offloading</span>, older files keep working from the old provider. Keep the old provider connected until the move is finished, so Loom can still read from it.</p>
+	<p>Until you run <span class="lg-ui">Start offloading</span>, older files keep working from the old provider. Keep the old provider connected until the move is finished, so Loom can still read from it.</p>
 	<!-- INTERNAL LINK (when published): /cloud-media-offload/guide/move-between-providers/ "move WordPress media between cloud providers" -->
 
 	<h2 id="backup">Download a backup of your media library</h2>
 	<p>New in 1.4.0: save a copy of your media library, and optionally your active theme and the plugin's settings, as a zip file on your own computer.</p>
 	<ol>
-		<li>Open <span class="ui">Health &amp; Repair</span> and find <span class="ui">Download a backup</span>.</li>
+		<li>Open <span class="lg-ui">Health &amp; Repair</span> and find <span class="lg-ui">Download a backup</span>.</li>
 		<li>Choose what to include:
 			<ul>
 				<li><strong>Media library</strong>: every file and image size. Files that are only in the cloud are fetched for the backup.</li>
@@ -484,10 +488,10 @@ footer.site .bar { padding: 24px 16px; }
 				<li><strong>Plugin settings</strong>: storage choices and folders. Secret keys and sign-in tokens are never included, so you re-enter them after restoring.</li>
 			</ul>
 		</li>
-		<li>Click <span class="ui">Create backup</span> and keep the page open. A progress bar shows how far it has got. If you close the page, click <span class="ui">Continue backup</span> later.</li>
-		<li>When it's ready, click <span class="ui">Download backup</span>. A large library is split into parts of up to 500 MB, each with its own download button.</li>
+		<li>Click <span class="lg-ui">Create backup</span> and keep the page open. A progress bar shows how far it has got. If you close the page, click <span class="lg-ui">Continue backup</span> later.</li>
+		<li>When it's ready, click <span class="lg-ui">Download backup</span>. A large library is split into parts of up to 500 MB, each with its own download button.</li>
 	</ol>
-	<p>Only administrators can download a backup. The zip is kept in a protected folder under a random name, and it's deleted automatically after 24 hours. You can also click <span class="ui">Delete backup</span> once you've saved it.</p>
+	<p>Only administrators can download a backup. The zip is kept in a protected folder under a random name, and it's deleted automatically after 24 hours. You can also click <span class="lg-ui">Delete backup</span> once you've saved it.</p>
 	<p>Inside the zip, <code>backup-info.json</code> lists anything that couldn't be added and why, for example a file that's not on your server and not in the cloud, or a cloud download that failed.</p>
 	<p><strong>To restore:</strong> copy the contents of the <code>media</code> folder into <code>wp-content/uploads/</code>, and the contents of the <code>themes</code> folder into <code>wp-content/themes/</code>.</p>
 
@@ -503,43 +507,43 @@ footer.site .bar { padding: 24px 16px; }
 	</ul>
 
 	<h3 id="tamper-detection">Tamper detection</h3>
-	<p>Loom watches for two kinds of tampering and reports both under <span class="ui">Health &amp; Repair → Security</span>.</p>
-	<p><strong>Changed plugin files.</strong> Every release includes a list of SHA-256 checksums, one for each plugin file. Once a day, and when you click <span class="ui">Check plugin files now</span>, Loom compares the files on your server with that list.</p>
+	<p>Loom watches for two kinds of tampering and reports both under <span class="lg-ui">Health &amp; Repair → Security</span>.</p>
+	<p><strong>Changed plugin files.</strong> Every release includes a list of SHA-256 checksums, one for each plugin file. Once a day, and when you click <span class="lg-ui">Check plugin files now</span>, Loom compares the files on your server with that list.</p>
 	<ul>
 		<li><strong>Unchanged</strong>: every file matches the release.</li>
-		<li><strong>Modified</strong>: a file was changed, is missing, or was added. A new <code>.php</code> file inside the plugin is a common sign of malware. A red alert appears at the top of every admin screen, and <span class="ui">Show affected files</span> lists them. Reinstall the plugin from the official release zip, then run the check again.</li>
+		<li><strong>Modified</strong>: a file was changed, is missing, or was added. A new <code>.php</code> file inside the plugin is a common sign of malware. A red alert appears at the top of every admin screen, and <span class="lg-ui">Show affected files</span> lists them. Reinstall the plugin from the official release zip, then run the check again.</li>
 		<li><strong>Not available</strong>: there's no checksum list. That happens with a copy taken straight from the code repository instead of a release download.</li>
 	</ul>
-	<p>Someone who can change files on your server could also change the bundled list. To guard against that, tick <span class="ui">Compare plugin files with the checksums published on GitHub</span> on the General tab. Loom then also downloads the list attached to the official GitHub release, which nobody can change from your server. It's off by default because it contacts github.com.</p>
-	<p><strong>Changed media records.</strong> For every offloaded file, Loom stores where it lives in the cloud, and signs that record with a secret from your <code>wp-config.php</code> file. If someone edits a record directly in the database, for example to point your images at another website, the signature no longer matches. Loom then serves that file from your server, refuses to delete anything in the cloud for it, marks it <span class="ui">Tampered - served locally</span> in the Media Library, and writes the event to the activity log.</p>
-	<div class="callout warn">
-		<p><strong>Changed your <code>wp-config.php</code> salts?</strong> Every signature stops matching, and every file shows as tampered. Check that nothing else changed, then click <span class="ui">Trust current records</span> under Security.</p>
+	<p>Someone who can change files on your server could also change the bundled list. To guard against that, tick <span class="lg-ui">Compare plugin files with the checksums published on GitHub</span> on the General tab. Loom then also downloads the list attached to the official GitHub release, which nobody can change from your server. It's off by default because it contacts github.com.</p>
+	<p><strong>Changed media records.</strong> For every offloaded file, Loom stores where it lives in the cloud, and signs that record with a secret from your <code>wp-config.php</code> file. If someone edits a record directly in the database, for example to point your images at another website, the signature no longer matches. Loom then serves that file from your server, refuses to delete anything in the cloud for it, marks it <span class="lg-ui">Tampered - served locally</span> in the Media Library, and writes the event to the activity log.</p>
+	<div class="lg-callout lg-warn">
+		<p><strong>Changed your <code>wp-config.php</code> salts?</strong> Every signature stops matching, and every file shows as tampered. Check that nothing else changed, then click <span class="lg-ui">Trust current records</span> under Security.</p>
 	</div>
 	<p>Full details, and how to report a vulnerability, are in the <a href="https://github.com/jeemplugins/Cloud-Media-offlload/blob/main/SECURITY.md">security policy</a>.</p>
 
 	<h2 id="uninstall">Before you deactivate or uninstall</h2>
-	<p>If you turned on <span class="ui">Delete the local copy</span>, copy your files back first. Without the plugin, WordPress links to the files on your server again, and any file that's only in the cloud would be missing.</p>
+	<p>If you turned on <span class="lg-ui">Delete the local copy</span>, copy your files back first. Without the plugin, WordPress links to the files on your server again, and any file that's only in the cloud would be missing.</p>
 	<ol>
-		<li>Open <span class="ui">Health &amp; Repair</span>.</li>
-		<li>Under <span class="ui">Copy files back to this server</span>, click <span class="ui">Copy files back</span>.</li>
+		<li>Open <span class="lg-ui">Health &amp; Repair</span>.</li>
+		<li>Under <span class="lg-ui">Copy files back to this server</span>, click <span class="lg-ui">Copy files back</span>.</li>
 		<li>Wait until it finishes, then deactivate the plugin.</li>
 	</ol>
-	<p>Deactivating keeps your settings, so you can switch it back on later. Deleting the plugin from <span class="ui">Plugins → Installed Plugins</span> removes its settings, activity log and records. It doesn't delete anything from your cloud storage account.</p>
+	<p>Deactivating keeps your settings, so you can switch it back on later. Deleting the plugin from <span class="lg-ui">Plugins → Installed Plugins</span> removes its settings, activity log and records. It doesn't delete anything from your cloud storage account.</p>
 
 	<h2 id="troubleshooting">Troubleshooting offloaded WordPress media</h2>
-	<p>If something goes wrong after you offload WordPress media to the cloud, start with the <span class="ui">Activity log</span> on the Health &amp; Repair tab. It says what went wrong in plain words.</p>
-	<div class="table-wrap">
+	<p>If something goes wrong after you offload WordPress media to the cloud, start with the <span class="lg-ui">Activity log</span> on the Health &amp; Repair tab. It says what went wrong in plain words.</p>
+	<div class="lg-table-wrap">
 	<table>
 		<thead><tr><th scope="col">What you see</th><th scope="col">Likely cause</th><th scope="col">What to do</th></tr></thead>
 		<tbody>
-			<tr><td>Test Connection: "Uploading works, but visitors could not load the file"</td><td>The bucket or files aren't public</td><td>Allow public reads with a bucket policy, choose <span class="ui">Public read</span>, or set a <span class="ui">Public file URL</span> for your CDN or domain</td></tr>
-			<tr><td>S3 error about ACLs</td><td>The bucket has ACLs switched off</td><td>Set <span class="ui">Object ACL</span> to <span class="ui">None</span> and use a bucket policy</td></tr>
-			<tr><td>Cloudflare R2 images don't load</td><td>R2's upload address isn't public</td><td>Enter your <code>r2.dev</code> or custom domain as the <span class="ui">Public file URL</span></td></tr>
+			<tr><td>Test Connection: "Uploading works, but visitors could not load the file"</td><td>The bucket or files aren't public</td><td>Allow public reads with a bucket policy, choose <span class="lg-ui">Public read</span>, or set a <span class="lg-ui">Public file URL</span> for your CDN or domain</td></tr>
+			<tr><td>S3 error about ACLs</td><td>The bucket has ACLs switched off</td><td>Set <span class="lg-ui">Object ACL</span> to <span class="lg-ui">None</span> and use a bucket policy</td></tr>
+			<tr><td>Cloudflare R2 images don't load</td><td>R2's upload address isn't public</td><td>Enter your <code>r2.dev</code> or custom domain as the <span class="lg-ui">Public file URL</span></td></tr>
 			<tr><td>"Only https:// addresses are allowed"</td><td>The endpoint or public URL starts with <code>http://</code></td><td>Use the <code>https://</code> address of the same service</td></tr>
 			<tr><td>Connect fails or returns an error</td><td>Redirect URI mismatch, or the site isn't on HTTPS</td><td>Copy the redirect URI from Loom exactly; make sure your site has an SSL certificate</td></tr>
-			<tr><td>"Could not refresh the access token"</td><td>The app secret changed or access was removed</td><td>Click <span class="ui">Reconnect</span> on the provider's tab</td></tr>
-			<tr><td>A file shows <span class="ui">Local - retry pending</span></td><td>The storage service was unreachable during upload</td><td>Wait for the hourly retry, or use <span class="ui">Offload to cloud storage</span> on that file</td></tr>
-			<tr><td>A file shows <span class="ui">Needs repair</span></td><td>Its cloud link failed and couldn't be fixed automatically</td><td>Read the log entry, fix the cause, then click <span class="ui">Check and repair now</span></td></tr>
+			<tr><td>"Could not refresh the access token"</td><td>The app secret changed or access was removed</td><td>Click <span class="lg-ui">Reconnect</span> on the provider's tab</td></tr>
+			<tr><td>A file shows <span class="lg-ui">Local - retry pending</span></td><td>The storage service was unreachable during upload</td><td>Wait for the hourly retry, or use <span class="lg-ui">Offload to cloud storage</span> on that file</td></tr>
+			<tr><td>A file shows <span class="lg-ui">Needs repair</span></td><td>Its cloud link failed and couldn't be fixed automatically</td><td>Read the log entry, fix the cause, then click <span class="lg-ui">Check and repair now</span></td></tr>
 			<tr><td>Google Drive or OneDrive images keep failing the check</td><td>The account serves preview pages instead of files</td><td>Use S3 or another S3-compatible service for images</td></tr>
 			<tr><td>Hourly checks never run</td><td>The site gets very few visits</td><td>Ask your host for a real cron job that calls <code>wp-cron.php</code></td></tr>
 			<tr><td>A backup lists files in <code>backup-info.json</code></td><td>Those files weren't on your server, and the cloud copy was missing or couldn't be downloaded</td><td>Read the reason given for each file; reconnect the provider if it says "not connected", then create the backup again</td></tr>
@@ -548,7 +552,7 @@ footer.site .bar { padding: 24px 16px; }
 	</div>
 
 	<h2 id="faq">Frequently asked questions</h2>
-	<div class="faq">
+	<div class="lg-faq">
 		<details><summary><h3>Will my old posts break when I move images to the cloud?</h3></summary>
 			<p>No. Loom updates links to your media inside posts as each page is shown. The stored post text does not change.</p></details>
 		<details><summary><h3>Is it safe to delete the images from my server?</h3></summary>
@@ -573,7 +577,7 @@ footer.site .bar { padding: 24px 16px; }
 	<p>Define a long random string in <code>wp-config.php</code> to use your own encryption key instead of the WordPress salts. Set it before saving credentials. Changing it later makes saved secrets unreadable, so re-enter them afterwards.</p>
 	<pre><code>define( 'CMO_ENCRYPTION_KEY', 'replace-with-at-least-32-random-characters' );</code></pre>
 	<h3 id="filters">Filters</h3>
-	<div class="table-wrap">
+	<div class="lg-table-wrap">
 	<table>
 		<thead><tr><th scope="col">Filter</th><th scope="col">Purpose</th></tr></thead>
 		<tbody>
@@ -592,22 +596,22 @@ footer.site .bar { padding: 24px 16px; }
 	</table>
 	</div>
 
-	<section class="next" id="help" aria-labelledby="help-title">
+	<section class="lg-next" id="help" aria-labelledby="help-title">
 		<h2 id="help-title">Get help</h2>
 		<p>Email <a href="mailto:loomcloud.media@jeemplugins.com">loomcloud.media@jeemplugins.com</a> for support, or contact the author at <a href="mailto:jassim.mohammad@jeemplugins.com">jassim.mohammad@jeemplugins.com</a>. We read every message.</p>
 		<p>The latest version is always on the <a href="https://github.com/jeemplugins/Cloud-Media-offlload/releases/latest">releases page</a> and the <a href="https://jeemplugins.com/cloud-media-offload">plugin page</a>.</p>
-		<div class="cta-row">
-			<a class="btn btn-primary" href="https://github.com/jeemplugins/Cloud-Media-offlload/releases/latest">Download Loom Cloud Media Offload</a>
+		<div class="lg-cta-row">
+			<a class="lg-btn lg-btn-primary" href="https://github.com/jeemplugins/Cloud-Media-offlload/releases/latest">Download Loom Cloud Media Offload</a>
 		</div>
 	</section>
 
-	<p class="to-top"><a href="#content">Back to top</a></p>
+	<p class="lg-to-top"><a href="#content">Back to top</a></p>
 	</article>
 </div>
 </main>
 
-<footer class="site">
-	<div class="bar">
+<footer class="lg-site">
+	<div class="lg-bar">
 		<span>© 2026 jeemplugins.com. Loom Cloud Media Offload is a trademark of jeemplugins.com.</span>
 		<a href="https://jeemplugins.com/cloud-media-offload">Plugin page</a>
 	</div>
@@ -624,5 +628,6 @@ IMAGE NOTES (add when available; give each image width/height attributes, alt te
 4. Backup section: the Download a backup panel with the three options and a "Download part 1 of 2" button.
    Alt: "Download a backup panel with media library, active theme and plugin settings options".
 -->
+</div>
 </body>
 </html>
