@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to Offload WordPress Media to the Cloud: Loom Guide</title>
+<meta name="description" content="Offload WordPress media to Amazon S3, Cloudflare R2, Google Drive, Dropbox or OneDrive without broken images. Step-by-step setup, repair, backups and FAQ.">
+<link rel="canonical" href="https://jeemplugins.com/cloud-media-offload/guide/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="jeemplugins.com">
+<meta name="theme-color" content="#2271b1">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="jeemplugins.com">
+<meta property="og:title" content="How to Offload WordPress Media to the Cloud: Loom Guide">
+<meta property="og:description" content="Move your WordPress media library to Amazon S3, Cloudflare R2, Google Drive, Dropbox or OneDrive. Every file is checked before your site uses it.">
+<meta property="og:url" content="https://jeemplugins.com/cloud-media-offload/guide/">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-12-19">
+<meta property="article:modified_time" content="2026-12-19">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to Offload WordPress Media to the Cloud: Loom Guide">
+<meta name="twitter:description" content="Move your WordPress media library to the cloud without a single broken image. Setup, repair, backups and FAQ.">
+<!-- Add og:image / twitter:image (1200x630) once the hero image is uploaded. See the image notes at the end of this file. -->
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://jeemplugins.com/cloud-media-offload/guide/#article",
+      "headline": "How to Offload WordPress Media to the Cloud",
+      "description": "Offload WordPress media to Amazon S3, Cloudflare R2, Google Drive, Dropbox or OneDrive without broken images. Step-by-step setup, repair, backups and FAQ.",
+      "inLanguage": "en",
+      "datePublished": "2026-12-19",
+      "dateModified": "2026-12-19",
+      "author": { "@type": "Organization", "name": "jeemplugins.com", "url": "https://jeemplugins.com" },
+      "publisher": { "@type": "Organization", "name": "jeemplugins.com", "url": "https://jeemplugins.com" },
+      "mainEntityOfPage": "https://jeemplugins.com/cloud-media-offload/guide/",
+      "about": { "@id": "https://jeemplugins.com/cloud-media-offload/#software" },
+      "proficiencyLevel": "Beginner",
+      "keywords": "offload wordpress media to cloud, wordpress media offload plugin, wordpress amazon s3 media, wordpress cloudflare r2 media, fix broken images wordpress after offload"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://jeemplugins.com/cloud-media-offload/#software",
+      "name": "Loom Cloud Media Offload",
+      "applicationCategory": "BusinessApplication",
+      "applicationSubCategory": "WordPress plugin",
+      "operatingSystem": "WordPress 5.5 or later, PHP 7.4 or later",
+      "softwareVersion": "1.4.0",
+      "url": "https://jeemplugins.com/cloud-media-offload",
+      "downloadUrl": "https://github.com/jeemplugins/Cloud-Media-offlload/releases/latest",
+      "publisher": { "@type": "Organization", "name": "jeemplugins.com", "url": "https://jeemplugins.com" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "jeemplugins.com", "item": "https://jeemplugins.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Loom Cloud Media Offload", "item": "https://jeemplugins.com/cloud-media-offload" },
+        { "@type": "ListItem", "position": 3, "name": "User guide", "item": "https://jeemplugins.com/cloud-media-offload/guide/" }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "Will my old posts break when I move images to the cloud?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. Loom updates links to your media inside posts as each page is shown. The stored post text does not change." } },
+        { "@type": "Question", "name": "Is it safe to delete the images from my server?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes, once your pages look right. Loom deletes a local file only after every size of it has loaded from the cloud over HTTPS. Keep local copies if you edit images in WordPress often." } },
+        { "@type": "Question", "name": "What happens if my cloud storage goes down?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Files that fail the check are served from your server. If a file is only in the cloud and the service is down, that file is unavailable until the service returns. Keep local copies if this worries you." } },
+        { "@type": "Question", "name": "Can I use my own domain or a CDN?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes, with Amazon S3 and S3-compatible services. Enter the address in Public file URL, for example https://media.yoursite.com. It must use HTTPS." } },
+        { "@type": "Question", "name": "Does offloading help SEO and page speed?",
+          "acceptedAnswer": { "@type": "Answer", "text": "It can. With S3 and a CDN on your own domain, images load quickly, keep responsive sizes for phones, and can appear in image search. Google Drive, Dropbox and OneDrive are slower and their images are rarely indexed." } },
+        { "@type": "Question", "name": "Does it work with WooCommerce product images?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Product images are ordinary Media Library images." } },
+        { "@type": "Question", "name": "Can I back up my media library to my computer?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Health & Repair > Download a backup creates a zip of your media library, including files that are only in the cloud, and optionally your active theme and the plugin settings without secret keys." } },
+        { "@type": "Question", "name": "Where are my keys stored?",
+          "acceptedAnswer": { "@type": "Answer", "text": "In your WordPress database, encrypted with AES-256-GCM. The settings screen never shows them again." } }
+      ]
+    }
+  ]
+}
+</script>
+
+<style>
+:root {
+	--bg: #ffffff;
+	--surface: #f6f7f7;
+	--surface-2: #f0f6fc;
+	--text: #1d2327;
+	--muted: #50575e;
+	--border: #dcdcde;
+	--accent: #2271b1;
+	--accent-text: #135e96;
+	--ok: #00a32a;
+	--warn-bg: #fcf9e8;
+	--warn-border: #dba617;
+	--code-bg: #f0f0f1;
+	--radius: 8px;
+	--measure: 72ch;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--bg: #16181b;
+		--surface: #1f2226;
+		--surface-2: #1a2633;
+		--text: #e8eaed;
+		--muted: #a7aaad;
+		--border: #3c434a;
+		--accent: #72aee6;
+		--accent-text: #9ec2e6;
+		--warn-bg: #2b2611;
+		--warn-border: #b38600;
+		--code-bg: #2a2e33;
+	}
+}
+:root[data-theme="dark"] {
+	--bg: #16181b; --surface: #1f2226; --surface-2: #1a2633; --text: #e8eaed; --muted: #a7aaad;
+	--border: #3c434a; --accent: #72aee6; --accent-text: #9ec2e6; --warn-bg: #2b2611; --warn-border: #b38600; --code-bg: #2a2e33;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--text);
+	font: 17px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+}
+a { color: var(--accent-text); text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.skip { position: absolute; left: -9999px; top: 0; background: var(--accent); color: #fff; padding: 8px 14px; z-index: 10; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip:focus { left: 16px; top: 16px; }
+
+header.site { border-bottom: 1px solid var(--border); }
+.bar { max-width: 1200px; margin: 0 auto; padding: 14px 16px; display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.brand { font-weight: 700; text-decoration: none; color: var(--text); }
+.bar nav { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.bar nav a { font-size: 15px; padding: 6px 0; }
+
+.hero { background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.hero-inner { max-width: 1200px; margin: 0 auto; padding: 40px 16px 36px; }
+.crumbs { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
+.crumbs ol { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.crumbs li + li::before { content: "›"; margin-right: 6px; color: var(--muted); }
+h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.15; margin: 0 0 14px; letter-spacing: -0.01em; max-width: 22ch; }
+.lede { font-size: 19px; color: var(--muted); max-width: var(--measure); margin: 0 0 20px; }
+.meta { font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 22px; }
+.cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn { display: inline-block; padding: 11px 18px; border-radius: 6px; font-weight: 600; text-decoration: none; border: 1px solid var(--accent); }
+.btn-primary { background: var(--accent); color: #fff; }
+:root[data-theme="dark"] .btn-primary { color: #0b1a29; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn-primary { color: #0b1a29; } }
+.btn-secondary { color: var(--accent-text); background: transparent; }
+
+.layout { max-width: 1200px; margin: 0 auto; padding: 32px 16px 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; }
+@media (min-width: 1000px) { .layout { grid-template-columns: 260px minmax(0, 1fr); } }
+
+.toc { font-size: 15px; }
+.toc details { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 12px 16px; }
+.toc summary { font-weight: 600; cursor: pointer; }
+.toc ol { margin: 10px 0 0; padding-left: 20px; }
+.toc li { margin: 6px 0; }
+.toc a { text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+@media (min-width: 1000px) {
+	.toc { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow: auto; }
+}
+
+article { max-width: var(--measure); min-width: 0; }
+article h2 { font-size: 28px; line-height: 1.25; margin: 56px 0 14px; scroll-margin-top: 16px; padding-top: 8px; border-top: 1px solid var(--border); }
+article h2:first-of-type { margin-top: 0; border-top: 0; padding-top: 0; }
+article h3 { font-size: 21px; margin: 32px 0 10px; scroll-margin-top: 16px; }
+article p, article li { max-width: var(--measure); }
+article ol, article ul { padding-left: 24px; }
+article li { margin: 6px 0; }
+article li > ul, article li > ol { margin-top: 6px; }
+code { font: 0.9em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code-bg); padding: 2px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); padding: 14px 16px; border-radius: var(--radius); overflow-x: auto; }
+pre code { padding: 0; background: none; }
+kbd, .ui { font-weight: 600; }
+
+.table-wrap { overflow-x: auto; margin: 18px 0; border: 1px solid var(--border); border-radius: var(--radius); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+thead th { background: var(--surface); font-weight: 600; }
+tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+tbody th { font-weight: 600; }
+
+.callout { border-left: 4px solid var(--accent); background: var(--surface-2); padding: 14px 18px; border-radius: 0 var(--radius) var(--radius) 0; margin: 20px 0; }
+.callout.warn { border-left-color: var(--warn-border); background: var(--warn-bg); }
+.callout p { margin: 0; }
+.callout p + p { margin-top: 8px; }
+.rules { list-style: none; padding: 0; counter-reset: rule; display: grid; gap: 12px; }
+.rules li { counter-increment: rule; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px 14px 56px; position: relative; margin: 0; }
+.rules li::before { content: counter(rule); position: absolute; left: 16px; top: 14px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; }
+.faq details { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; margin: 10px 0; }
+.faq summary { font-weight: 600; cursor: pointer; }
+.faq summary h3 { display: inline; font-size: 18px; margin: 0; }
+.faq details p { margin: 10px 0 0; }
+
+.next { margin-top: 48px; padding: 22px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.next h2 { margin-top: 0; border-top: 0; padding-top: 0; }
+footer.site { border-top: 1px solid var(--border); color: var(--muted); font-size: 14px; }
+footer.site .bar { padding: 24px 16px; }
+.to-top { font-size: 14px; }
+@media print {
+	.toc, header.site nav, .cta-row, .to-top { display: none; }
+	.layout { display: block; }
+	a { color: inherit; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the guide</a>
+
+<header class="site">
+	<div class="bar">
+		<a class="brand" href="https://jeemplugins.com/">jeemplugins.com</a>
+		<nav aria-label="Site">
+			<a href="https://jeemplugins.com/cloud-media-offload">Plugin page</a>
+			<a href="https://github.com/jeemplugins/Cloud-Media-offlload/releases/latest">Download</a>
+			<a href="#help">Support</a>
+		</nav>
+	</div>
+</header>
+
+<main id="content">
+<div class="hero">
+	<div class="hero-inner">
+		<nav class="crumbs" aria-label="Breadcrumb">
+			<ol>
+				<li><a href="https://jeemplugins.com/">jeemplugins.com</a></li>
+				<li><a href="https://jeemplugins.com/cloud-media-offload">Loom Cloud Media Offload</a></li>
+				<li aria-current="page">User guide</li>
+			</ol>
+		</nav>
+		<h1>How to offload WordPress media to the cloud, without a single broken image</h1>
+		<p class="lede">A step-by-step guide to Loom Cloud Media Offload. Move your Media Library to Amazon S3, Cloudflare R2, DigitalOcean Spaces, Backblaze B2, Google Drive, Dropbox or OneDrive, and keep every image on your site working.</p>
+		<p class="meta">
+			<span>For version 1.4.0</span>
+			<span>Updated <time datetime="2026-12-19">19 December 2026</time></span>
+			<span>About 20 minutes to set up</span>
+			<span>No coding needed</span>
+		</p>
+		<div class="cta-row">
+			<a class="btn btn-primary" href="https://github.com/jeemplugins/Cloud-Media-offlload/releases/latest">Download the plugin</a>
+			<a class="btn btn-secondary" href="#connect">Jump to setup</a>
+		</div>
+	</div>
+</div>
+
+<div class="layout">
+	<aside class="toc" aria-label="On this page">
+		<details open>
+			<summary>On this page</summary>
+			<ol>
+				<li><a href="#what-it-does">What the plugin does</a></li>
+				<li><a href="#requirements">Requirements</a></li>
+				<li><a href="#choose-storage">Choose your storage</a></li>
+				<li><a href="#install">Install the plugin</a></li>
+				<li><a href="#connect">Connect your storage</a></li>
+				<li><a href="#turn-on">Turn it on for new uploads</a></li>
+				<li><a href="#offload-existing">Offload your existing media</a></li>
+				<li><a href="#delete-local">Delete local copies safely</a></li>
+				<li><a href="#repair">How broken images are prevented</a></li>
+				<li><a href="#switch">Switch storage provider</a></li>
+				<li><a href="#backup">Download a backup</a></li>
+				<li><a href="#security">Security</a></li>
+				<li><a href="#uninstall">Before you uninstall</a></li>
+				<li><a href="#troubleshooting">Troubleshooting</a></li>
+				<li><a href="#faq">FAQ</a></li>
+				<li><a href="#developers">For developers</a></li>
+				<li><a href="#help">Get help</a></li>
+			</ol>
+		</details>
+	</aside>
+
+	<article>
+
+	<p>When you offload WordPress media to the cloud, your images, videos and PDFs are stored by a cloud service instead of on your web server. Your server keeps less, your backups get smaller, and your files can come from a fast storage network.</p>
+	<p>The risk is broken images. A wrong setting in the cloud, and visitors see empty boxes where your photos should be. Loom Cloud Media Offload is built around one promise: <strong>your visitors never see a broken image</strong>. Before your site uses a cloud copy, Loom loads it from its public HTTPS link, exactly as a visitor's browser would. Your own copy stays on the server until the cloud copy has proved that it works.</p>
+	<p>This guide takes you from installation to everyday use. You don't need to be a developer. Technical notes are collected at the end.</p>
+
+	<h2 id="what-it-does">What Loom Cloud Media Offload does</h2>
+	<p>Loom stores the files in your Media Library in cloud storage and serves them from there. Four rules keep your pages working:</p>
+	<ol class="rules">
+		<li><strong>Checked before it's used.</strong> After each upload, Loom opens the file from its public link over HTTPS. Your site switches to the cloud copy only when that check passes.</li>
+		<li><strong>A safety net stays in place.</strong> If you ask Loom to delete local copies, it deletes them only after every size of the image has passed the check.</li>
+		<li><strong>Problems fix themselves where possible.</strong> Every hour, Loom checks a few files. If a link has stopped working, visitors get the copy on your server while Loom repairs the link.</li>
+		<li><strong>Moves are reversible until they succeed.</strong> When you switch storage, Loom copies and checks each file before it deletes the old copy. If the new links don't work, nothing changes.</li>
+	</ol>
+	<p>Loom handles every image size WordPress creates, the large original WordPress keeps for big photos, and PDF previews. Links to your media that are already saved inside old posts keep working too, because Loom updates them as each page is shown.</p>
+
+	<h2 id="requirements">Before you start: requirements</h2>
+	<p>To offload WordPress media to the cloud with Loom, you need a reasonably modern server and a secure site.</p>
+	<div class="table-wrap">
+	<table>
+		<thead><tr><th scope="col">You need</th><th scope="col">Why</th></tr></thead>
+		<tbody>
+			<tr><th scope="row">WordPress 5.5 or newer</th><td>Loom uses features added in that version.</td></tr>
+			<tr><th scope="row">PHP 7.4 or newer, with the OpenSSL extension</th><td>Loom encrypts your storage keys with AES-256-GCM, which needs both. Most hosts provide them.</td></tr>
+			<tr><th scope="row">HTTPS on your site (an SSL certificate)</th><td>Google, Dropbox and Microsoft only send you back to a secure address after you sign in. Loom also refuses any plain HTTP connection.</td></tr>
+			<tr><th scope="row">Outbound HTTPS from your server</th><td>Your server must be able to reach the storage service. Most hosts allow this.</td></tr>
+		</tbody>
+	</table>
+	</div>
+	<p>Not sure which PHP version you have? Look in <span class="ui">Tools → Site Health → Info → Server</span>. Your host can upgrade it for you.</p>
+
+	<h2 id="choose-storage">Which cloud storage should you choose?</h2>
+	<p>Choose <strong>Amazon S3 or an S3-compatible service</strong> for any site that gets real traffic or relies on image search. Choose <strong>Google Drive, Dropbox or OneDrive</strong> for small sites, staging sites or archives.</p>
+	<div class="table-wrap">
+	<table>
+		<caption class="sr-only">Comparison of cloud storage options for WordPress media</caption>
+		<thead>
+			<tr><th scope="col"></th><th scope="col">Amazon S3, Cloudflare R2, DigitalOcean Spaces, Backblaze B2</th><th scope="col">Google Drive</th><th scope="col">Dropbox</th><th scope="col">OneDrive</th></tr>
+		</thead>
+		<tbody>
+			<tr><th scope="row">Built for serving website files</th><td>Yes</td><td>No</td><td>No</td><td>No</td></tr>
+			<tr><th scope="row">Your own domain (media.yoursite.com)</th><td>Yes</td><td>No</td><td>No</td><td>No</td></tr>
+			<tr><th scope="row">Images appear in Google Images</th><td>Yes, best with your own domain</td><td>Unlikely</td><td>Unlikely</td><td>Unlikely</td></tr>
+			<tr><th scope="row">Responsive images (smaller files for phones)</th><td>Yes</td><td>No</td><td>No</td><td>No</td></tr>
+			<tr><th scope="row">Speed</th><td>Fast, especially with a CDN</td><td>Slower: one extra redirect per image</td><td>Slower: one extra redirect per image</td><td>Slower: one extra redirect per image</td></tr>
+			<tr><th scope="row">Best for</th><td>Business sites, shops, blogs with traffic</td><td>Small sites, archives</td><td>Small sites, archives</td><td>Documents, small sites</td></tr>
+		</tbody>
+	</table>
+	</div>
+	<p>A CDN (content delivery network) delivers files from a server close to each visitor. Cloudflare, Amazon CloudFront and Bunny are common examples.</p>
+	<p>Consumer drives work, and Loom checks every link they give, but they weren't designed to host images for a website. If a drive returns a preview page instead of the file, Loom notices and keeps serving that file from your server.</p>
+	<!-- INTERNAL LINK (when published): /cloud-media-offload/guide/s3-vs-google-drive-vs-dropbox/ "compare cloud storage for WordPress media" -->
+
+	<h2 id="install">Install the plugin and open its settings</h2>
+	<p>Installation takes a minute.</p>
+	<ol>
+		<li><a href="https://github.com/jeemplugins/Cloud-Media-offlload/releases/latest">Download the latest release</a>. The file is called <code>loom-cloud-media-offload-1.4.0.zip</code>. Don't unzip it.</li>
+		<li>In WordPress, go to <span class="ui">Plugins → Add New → Upload Plugin</span>.</li>
+		<li>Choose the zip file and click <span class="ui">Install Now</span>.</li>
+		<li>Click <span class="ui">Activate</span>.</li>
+		<li>Open <span class="ui">Loom Cloud</span> in the left-hand admin menu.</li>
+	</ol>
+	<p>The settings screen has three parts:</p>
+	<ul>
+		<li><strong>Provider cards</strong> at the top show which storage is connected and which one is active.</li>
+		<li><strong>Tabs</strong>: General, Amazon S3, Google Drive, Dropbox, OneDrive and Health &amp; Repair.</li>
+		<li><strong>The HTTPS-only badge</strong>, a reminder that Loom never uses an insecure connection.</li>
+	</ul>
+	<p>Nothing moves yet. Loom only starts working after you connect a storage service and choose it on the General tab.</p>
+
+	<h2 id="connect">Connect your cloud storage</h2>
+	<p>Each storage service needs its own keys. Pick the one you chose above and follow its steps. The menus in the AWS, Google, Dropbox and Microsoft consoles change from time to time, so the steps describe what to look for rather than exact button names.</p>
+
+	<h3 id="connect-s3">Amazon S3 and S3-compatible services (Cloudflare R2, DigitalOcean Spaces, Backblaze B2, MinIO)</h3>
+	<p>You need a bucket (a storage container), an access key and a secret key.</p>
+	<ol>
+		<li><strong>Create a bucket</strong> in your provider's dashboard. Note its name and region, for example <code>us-east-1</code>. Cloudflare R2 uses <code>auto</code>.</li>
+		<li><strong>Create an access key</strong> for a user that may upload, read and delete objects in that bucket. On AWS, give an IAM user <code>s3:PutObject</code>, <code>s3:GetObject</code>, <code>s3:DeleteObject</code> and <code>s3:AbortMultipartUpload</code> on the bucket.</li>
+		<li><strong>Make the files publicly readable.</strong> Either allow public read access with a bucket policy, or put a CDN or custom domain in front of the bucket.</li>
+		<li>In WordPress, open the <span class="ui">Amazon S3</span> tab and fill in:
+			<ul>
+				<li><span class="ui">Access Key ID</span> and <span class="ui">Secret Access Key</span>.</li>
+				<li><span class="ui">Bucket name</span> and <span class="ui">Region</span>.</li>
+				<li><span class="ui">Destination folder</span> (optional), for example <code>wp-content/uploads</code>. Files keep their year and month folders inside it.</li>
+				<li><span class="ui">Public file URL</span> (optional), for example <code>https://media.yoursite.com</code>. Use it for a CDN or custom domain. Cloudflare R2 needs it, because R2's upload address isn't public: enter your <code>r2.dev</code> address or your own domain.</li>
+			</ul>
+		</li>
+		<li>For any service other than Amazon, open <span class="ui">Advanced</span> and enter the <span class="ui">Custom endpoint</span>, for example <code>https://&lt;account-id&gt;.r2.cloudflarestorage.com</code>. Tick <span class="ui">Use path-style URLs</span> if your provider asks for it.</li>
+		<li>Choose the <span class="ui">Object ACL</span> (the access setting for each file):
+			<ul>
+				<li><strong>Public read</strong> for most buckets.</li>
+				<li><strong>None</strong> if your bucket has ACLs switched off. Many buckets created since 2023 do. Make the files public with a bucket policy instead.</li>
+				<li><strong>Private</strong> only if a CDN reads the files for you.</li>
+			</ul>
+		</li>
+		<li>Click <span class="ui">Save Changes</span>, then <span class="ui">Test Connection</span>.</li>
+	</ol>
+	<div class="callout"><p>Addresses must start with <code>https://</code>. Loom won't save an <code>http://</code> endpoint.</p></div>
+	<!-- INTERNAL LINK (when published): /cloud-media-offload/guide/amazon-s3/ "offload WordPress media to Amazon S3" and /cloud-media-offload/guide/cloudflare-r2/ "serve WordPress images from Cloudflare R2" -->
+
+	<h3 id="connect-google-drive">Google Drive</h3>
+	<p>You need a Google Cloud project with the Drive API switched on.</p>
+	<ol>
+		<li>In the Google Cloud Console, create a project and enable the <span class="ui">Google Drive API</span>.</li>
+		<li>Set up the <span class="ui">OAuth consent screen</span>. External is fine. Add your Google account as a test user.</li>
+		<li>Create <span class="ui">OAuth client</span> credentials of type <span class="ui">Web application</span>.</li>
+		<li>Copy the <span class="ui">Redirect URI</span> from Loom's Google Drive tab and add it to the client's authorized redirect URIs.</li>
+		<li>Paste the <span class="ui">Client ID</span> and <span class="ui">Client Secret</span> into Loom. Optionally add a <span class="ui">Destination folder ID</span>: the long code at the end of a Drive folder's web address.</li>
+		<li>Click <span class="ui">Save Changes</span>, then <span class="ui">Connect</span>, and approve access in the Google window.</li>
+		<li>Back in WordPress, click <span class="ui">Test Connection</span>.</li>
+	</ol>
+	<p>Loom only asks for access to the files it creates, not to your whole Drive.</p>
+
+	<h3 id="connect-dropbox">Dropbox</h3>
+	<p>You need a Dropbox app.</p>
+	<ol>
+		<li>In the Dropbox App Console, click <span class="ui">Create app</span>. Choose <span class="ui">Scoped access</span> and either <span class="ui">App folder</span> or <span class="ui">Full Dropbox</span>.</li>
+		<li>On the app's <span class="ui">Permissions</span> tab, enable <code>files.content.write</code>, <code>files.content.read</code> and <code>sharing.write</code>, then submit.</li>
+		<li>On the <span class="ui">Settings</span> tab, add Loom's <span class="ui">Redirect URI</span> under OAuth 2 redirect URIs.</li>
+		<li>Paste the <span class="ui">App Key</span> and <span class="ui">App Secret</span> into Loom. The <span class="ui">Destination folder</span> is <code>wp-media</code> unless you change it.</li>
+		<li>Click <span class="ui">Save Changes</span>, then <span class="ui">Connect</span>, and approve access.</li>
+		<li>Click <span class="ui">Test Connection</span>.</li>
+	</ol>
+
+	<h3 id="connect-onedrive">OneDrive</h3>
+	<p>You need an app registration in Microsoft Azure.</p>
+	<ol>
+		<li>In the Azure Portal, open <span class="ui">App registrations</span> and click <span class="ui">New registration</span>.</li>
+		<li>Under <span class="ui">Redirect URI</span>, choose <span class="ui">Web</span> and paste Loom's redirect URI.</li>
+		<li>Under <span class="ui">Certificates &amp; secrets</span>, create a client secret. Copy its value straight away, because Azure hides it later.</li>
+		<li>Under <span class="ui">API permissions</span>, add the Microsoft Graph delegated permissions <code>Files.ReadWrite</code>, <code>User.Read</code> and <code>offline_access</code>.</li>
+		<li>Paste the <span class="ui">Application (client) ID</span> and <span class="ui">Client Secret</span> into Loom. Leave <span class="ui">Tenant</span> as <code>common</code> unless your app is limited to one organization. The <span class="ui">Destination folder</span> is <code>wp-media</code> unless you change it.</li>
+		<li>Click <span class="ui">Save Changes</span>, then <span class="ui">Connect</span>, and approve access.</li>
+		<li>Click <span class="ui">Test Connection</span>.</li>
+	</ol>
+
+	<h3 id="test-connection">What Test Connection proves</h3>
+	<p>Test Connection does more than check your password. It uploads a tiny image, loads it from its public HTTPS link as a visitor would, and deletes it again. If visitors couldn't see your files, the test tells you why before anything goes live.</p>
+	<div class="callout"><p>Changed a field? Save first. Test Connection and Connect both use the saved settings, and Loom reminds you if you forget.</p></div>
+
+	<h2 id="turn-on">Turn it on for new uploads</h2>
+	<p>New uploads go to the cloud as soon as you choose a provider.</p>
+	<ol>
+		<li>Open the <span class="ui">General</span> tab.</li>
+		<li>Select your connected provider. Its card shows <span class="ui">Connected</span>.</li>
+		<li>Leave <span class="ui">Delete the local copy after a verified upload</span> off for now.</li>
+		<li>Leave <span class="ui">Check and repair cloud files automatically</span> on.</li>
+		<li>Click <span class="ui">Save Changes</span>.</li>
+	</ol>
+	<p>Now upload one test image to the Media Library and add it to a draft post. Preview the post: the image should look exactly as before. In <span class="ui">Media → Library</span> (list view), the new <span class="ui">Storage</span> column shows the provider's name.</p>
+
+	<h2 id="offload-existing">Offload your existing media library</h2>
+	<p>Loom doesn't move existing files on its own, so you decide when it happens.</p>
+	<ol>
+		<li>Open the <span class="ui">Health &amp; Repair</span> tab.</li>
+		<li>Under <span class="ui">Offload or move media</span>, click <span class="ui">Start offloading</span>.</li>
+		<li>Keep the page open. A progress bar shows how many files have been checked, and any problems are listed below it.</li>
+		<li>Click <span class="ui">Stop</span> at any time. Run it again later and it continues with the files that aren't in the cloud yet.</li>
+	</ol>
+	<p>Each file is uploaded, checked over HTTPS, and only then used by your site. A large library can take a while, because every image size is a separate file.</p>
+	<p>To move only a few files, go to <span class="ui">Media → Library</span> in list view, tick them, and choose <span class="ui">Offload to cloud storage</span> from <span class="ui">Bulk actions</span>.</p>
+
+	<h2 id="delete-local">Should you delete the local copies?</h2>
+	<p>Wait until you're sure your pages look right. Your local files are a safety net, and there's no rush to remove them.</p>
+	<p>When you're ready, tick <span class="ui">Delete the local copy after a verified upload</span> on the General tab. From then on:</p>
+	<ul>
+		<li>Loom deletes a file from your server only after every size of it has loaded from the cloud over HTTPS.</li>
+		<li>If a file fails the check, the local copy stays and your site keeps using it.</li>
+		<li>If a cloud link breaks later, Loom copies the file back from the cloud before it serves it from your server.</li>
+	</ul>
+	<div class="callout warn">
+		<p><strong>Two things need the local file:</strong> editing an image in WordPress (crop, rotate, scale) and regenerating thumbnails. If you plan to do either, copy the file back first with the bulk action <span class="ui">Copy files back to this server</span>.</p>
+	</div>
+	<!-- INTERNAL LINK (when published): /cloud-media-offload/guide/free-up-disk-space/ "free up WordPress disk space" -->
+
+	<h2 id="repair">How Loom prevents and fixes broken images</h2>
+	<p>Loom watches your media for you and fixes most problems without your help.</p>
+	<p><strong>Every upload is checked.</strong> Loom loads each new file from its public link over HTTPS. A link that answers with an error, or with a web page instead of the file, fails the check.</p>
+	<p><strong>Broken links fall back.</strong> If a cloud link stops working, your site serves the copy on your server instead. If there's no local copy, Loom copies the file back from the cloud during its next check.</p>
+	<p><strong>Repairs run every hour.</strong> When automatic checks are on, Loom checks a few files each hour, starting with the ones that need attention. For each broken link it tries, in order:</p>
+	<ol>
+		<li>Creating the public link again.</li>
+		<li>Uploading the file again from your server.</li>
+		<li>Copying the file back to your server, so the site can serve it.</li>
+	</ol>
+	<p><strong>Failed uploads are retried.</strong> If the storage service is down when you upload, the file stays on your server, the Storage column says <span class="ui">Local - retry pending</span>, and Loom tries again each hour, up to five attempts in total.</p>
+	<p><strong>You can see everything.</strong> The Health &amp; Repair tab shows:</p>
+	<ul>
+		<li><strong>Media files</strong>: everything in your library.</li>
+		<li><strong>In cloud storage</strong>: files served from the cloud.</li>
+		<li><strong>Only on this server</strong>: files not offloaded yet.</li>
+		<li><strong>Need attention</strong>: files Loom couldn't fix alone, plus uploads waiting for a retry.</li>
+	</ul>
+	<p>The <span class="ui">Activity log</span> below lists what happened and when, with a link to each file. <strong>Need attention doesn't mean your site is broken.</strong> It means Loom is serving those files from your server and wants you to read the reason in the log.</p>
+	<p>To check everything now, click <span class="ui">Check and repair now</span>. To check a few files, use the <span class="ui">Check and repair cloud files</span> bulk action in the Media Library.</p>
+	<div class="callout"><p>Hourly checks rely on WordPress's built-in scheduler, which runs when your site gets visits. On a very quiet site, ask your host to set up a real cron job for <code>wp-cron.php</code>.</p></div>
+	<!-- INTERNAL LINK (when published): /cloud-media-offload/guide/fix-broken-images/ "fix broken images after offloading" -->
+
+	<h2 id="switch">Switch to a different storage provider</h2>
+	<p>You can move from one storage service to another at any time, for example from Dropbox to Cloudflare R2.</p>
+	<ol>
+		<li>Connect the new provider on its tab and click <span class="ui">Test Connection</span>.</li>
+		<li>Select it on the <span class="ui">General</span> tab and save. New uploads now go there.</li>
+		<li>Open <span class="ui">Health &amp; Repair</span> and click <span class="ui">Start offloading</span>.</li>
+	</ol>
+	<p>For each file, Loom works in a fixed order: <strong>copy, check, switch, clean up</strong>. It copies the file to the new storage (downloading it from the old one if your server no longer has it), checks the new link over HTTPS, switches your site to it, and only then deletes the old copy. If the new links don't work, Loom undoes the move and the file stays where it was.</p>
+	<p>Until you run <span class="ui">Start offloading</span>, older files keep working from the old provider. Keep the old provider connected until the move is finished, so Loom can still read from it.</p>
+	<!-- INTERNAL LINK (when published): /cloud-media-offload/guide/move-between-providers/ "move WordPress media between cloud providers" -->
+
+	<h2 id="backup">Download a backup of your media library</h2>
+	<p>New in 1.4.0: save a copy of your media library, and optionally your active theme and the plugin's settings, as a zip file on your own computer.</p>
+	<ol>
+		<li>Open <span class="ui">Health &amp; Repair</span> and find <span class="ui">Download a backup</span>.</li>
+		<li>Choose what to include:
+			<ul>
+				<li><strong>Media library</strong>: every file and image size. Files that are only in the cloud are fetched for the backup.</li>
+				<li><strong>Active theme</strong>: if you use a child theme, its parent theme is included too.</li>
+				<li><strong>Plugin settings</strong>: storage choices and folders. Secret keys and sign-in tokens are never included, so you re-enter them after restoring.</li>
+			</ul>
+		</li>
+		<li>Click <span class="ui">Create backup</span> and keep the page open. A progress bar shows how far it has got. If you close the page, click <span class="ui">Continue backup</span> later.</li>
+		<li>When it's ready, click <span class="ui">Download backup</span>. A large library is split into parts of up to 500 MB, each with its own download button.</li>
+	</ol>
+	<p>Only administrators can download a backup. The zip is kept in a protected folder under a random name, and it's deleted automatically after 24 hours. You can also click <span class="ui">Delete backup</span> once you've saved it.</p>
+	<p>Inside the zip, <code>backup-info.json</code> lists anything that couldn't be added and why, for example a file that's not on your server and not in the cloud, or a cloud download that failed.</p>
+	<p><strong>To restore:</strong> copy the contents of the <code>media</code> folder into <code>wp-content/uploads/</code>, and the contents of the <code>themes</code> folder into <code>wp-content/themes/</code>.</p>
+
+	<h2 id="security">Security: HTTPS only, encrypted keys and tamper detection</h2>
+	<p>Loom treats your files and keys as something worth protecting.</p>
+	<ul>
+		<li><strong>HTTPS only.</strong> Every connection to a storage service, every redirect and every file address uses HTTPS. Loom refuses plain <code>http://</code> addresses and upgrades old <code>http://</code> media links in your posts, so visitors never see mixed-content warnings.</li>
+		<li><strong>Certificates are always checked.</strong> Even if another plugin switches certificate checks off, Loom keeps them on for its own connections.</li>
+		<li><strong>Keys are encrypted.</strong> Secret keys and sign-in tokens are encrypted with AES-256-GCM before they're saved, and they're never shown again on the settings screen.</li>
+		<li><strong>Sign-in is protected.</strong> Connecting Google Drive, Dropbox or OneDrive uses a one-time security code and PKCE, a standard that stops a stolen sign-in code from being reused.</li>
+		<li><strong>Files never overwrite each other.</strong> If you upload a second <code>logo.png</code> in the same month, Loom names it <code>logo-1.png</code>. Deleting one file never deletes a cloud file that another one still uses.</li>
+		<li><strong>Only administrators can change settings.</strong> Authors can offload their own media, but they can't touch other people's files.</li>
+	</ul>
+
+	<h3 id="tamper-detection">Tamper detection</h3>
+	<p>Loom watches for two kinds of tampering and reports both under <span class="ui">Health &amp; Repair → Security</span>.</p>
+	<p><strong>Changed plugin files.</strong> Every release includes a list of SHA-256 checksums, one for each plugin file. Once a day, and when you click <span class="ui">Check plugin files now</span>, Loom compares the files on your server with that list.</p>
+	<ul>
+		<li><strong>Unchanged</strong>: every file matches the release.</li>
+		<li><strong>Modified</strong>: a file was changed, is missing, or was added. A new <code>.php</code> file inside the plugin is a common sign of malware. A red alert appears at the top of every admin screen, and <span class="ui">Show affected files</span> lists them. Reinstall the plugin from the official release zip, then run the check again.</li>
+		<li><strong>Not available</strong>: there's no checksum list. That happens with a copy taken straight from the code repository instead of a release download.</li>
+	</ul>
+	<p>Someone who can change files on your server could also change the bundled list. To guard against that, tick <span class="ui">Compare plugin files with the checksums published on GitHub</span> on the General tab. Loom then also downloads the list attached to the official GitHub release, which nobody can change from your server. It's off by default because it contacts github.com.</p>
+	<p><strong>Changed media records.</strong> For every offloaded file, Loom stores where it lives in the cloud, and signs that record with a secret from your <code>wp-config.php</code> file. If someone edits a record directly in the database, for example to point your images at another website, the signature no longer matches. Loom then serves that file from your server, refuses to delete anything in the cloud for it, marks it <span class="ui">Tampered - served locally</span> in the Media Library, and writes the event to the activity log.</p>
+	<div class="callout warn">
+		<p><strong>Changed your <code>wp-config.php</code> salts?</strong> Every signature stops matching, and every file shows as tampered. Check that nothing else changed, then click <span class="ui">Trust current records</span> under Security.</p>
+	</div>
+	<p>Full details, and how to report a vulnerability, are in the <a href="https://github.com/jeemplugins/Cloud-Media-offlload/blob/main/SECURITY.md">security policy</a>.</p>
+
+	<h2 id="uninstall">Before you deactivate or uninstall</h2>
+	<p>If you turned on <span class="ui">Delete the local copy</span>, copy your files back first. Without the plugin, WordPress links to the files on your server again, and any file that's only in the cloud would be missing.</p>
+	<ol>
+		<li>Open <span class="ui">Health &amp; Repair</span>.</li>
+		<li>Under <span class="ui">Copy files back to this server</span>, click <span class="ui">Copy files back</span>.</li>
+		<li>Wait until it finishes, then deactivate the plugin.</li>
+	</ol>
+	<p>Deactivating keeps your settings, so you can switch it back on later. Deleting the plugin from <span class="ui">Plugins → Installed Plugins</span> removes its settings, activity log and records. It doesn't delete anything from your cloud storage account.</p>
+
+	<h2 id="troubleshooting">Troubleshooting offloaded WordPress media</h2>
+	<p>If something goes wrong after you offload WordPress media to the cloud, start with the <span class="ui">Activity log</span> on the Health &amp; Repair tab. It says what went wrong in plain words.</p>
+	<div class="table-wrap">
+	<table>
+		<thead><tr><th scope="col">What you see</th><th scope="col">Likely cause</th><th scope="col">What to do</th></tr></thead>
+		<tbody>
+			<tr><td>Test Connection: "Uploading works, but visitors could not load the file"</td><td>The bucket or files aren't public</td><td>Allow public reads with a bucket policy, choose <span class="ui">Public read</span>, or set a <span class="ui">Public file URL</span> for your CDN or domain</td></tr>
+			<tr><td>S3 error about ACLs</td><td>The bucket has ACLs switched off</td><td>Set <span class="ui">Object ACL</span> to <span class="ui">None</span> and use a bucket policy</td></tr>
+			<tr><td>Cloudflare R2 images don't load</td><td>R2's upload address isn't public</td><td>Enter your <code>r2.dev</code> or custom domain as the <span class="ui">Public file URL</span></td></tr>
+			<tr><td>"Only https:// addresses are allowed"</td><td>The endpoint or public URL starts with <code>http://</code></td><td>Use the <code>https://</code> address of the same service</td></tr>
+			<tr><td>Connect fails or returns an error</td><td>Redirect URI mismatch, or the site isn't on HTTPS</td><td>Copy the redirect URI from Loom exactly; make sure your site has an SSL certificate</td></tr>
+			<tr><td>"Could not refresh the access token"</td><td>The app secret changed or access was removed</td><td>Click <span class="ui">Reconnect</span> on the provider's tab</td></tr>
+			<tr><td>A file shows <span class="ui">Local - retry pending</span></td><td>The storage service was unreachable during upload</td><td>Wait for the hourly retry, or use <span class="ui">Offload to cloud storage</span> on that file</td></tr>
+			<tr><td>A file shows <span class="ui">Needs repair</span></td><td>Its cloud link failed and couldn't be fixed automatically</td><td>Read the log entry, fix the cause, then click <span class="ui">Check and repair now</span></td></tr>
+			<tr><td>Google Drive or OneDrive images keep failing the check</td><td>The account serves preview pages instead of files</td><td>Use S3 or another S3-compatible service for images</td></tr>
+			<tr><td>Hourly checks never run</td><td>The site gets very few visits</td><td>Ask your host for a real cron job that calls <code>wp-cron.php</code></td></tr>
+			<tr><td>A backup lists files in <code>backup-info.json</code></td><td>Those files weren't on your server, and the cloud copy was missing or couldn't be downloaded</td><td>Read the reason given for each file; reconnect the provider if it says "not connected", then create the backup again</td></tr>
+		</tbody>
+	</table>
+	</div>
+
+	<h2 id="faq">Frequently asked questions</h2>
+	<div class="faq">
+		<details><summary><h3>Will my old posts break when I move images to the cloud?</h3></summary>
+			<p>No. Loom updates links to your media inside posts as each page is shown. The stored post text does not change.</p></details>
+		<details><summary><h3>Is it safe to delete the images from my server?</h3></summary>
+			<p>Yes, once your pages look right. Loom deletes a local file only after every size of it has loaded from the cloud over HTTPS. Keep local copies if you edit images in WordPress often.</p></details>
+		<details><summary><h3>What happens if my cloud storage goes down?</h3></summary>
+			<p>Files that fail the check are served from your server. If a file is only in the cloud and the service is down, that file is unavailable until the service returns. Keep local copies if this worries you.</p></details>
+		<details><summary><h3>Can I use my own domain or a CDN?</h3></summary>
+			<p>Yes, with Amazon S3 and S3-compatible services. Enter the address in Public file URL, for example https://media.yoursite.com. It must use HTTPS.</p></details>
+		<details><summary><h3>Does offloading help SEO and page speed?</h3></summary>
+			<p>It can. With S3 and a CDN on your own domain, images load quickly, keep responsive sizes for phones, and can appear in image search. Google Drive, Dropbox and OneDrive are slower and their images are rarely indexed.</p></details>
+		<details><summary><h3>Does it work with WooCommerce product images?</h3></summary>
+			<p>Yes. Product images are ordinary Media Library images.</p></details>
+		<details><summary><h3>Can I back up my media library to my computer?</h3></summary>
+			<p>Yes. Health &amp; Repair &gt; Download a backup creates a zip of your media library, including files that are only in the cloud, and optionally your active theme and the plugin settings without secret keys.</p></details>
+		<details><summary><h3>Where are my keys stored?</h3></summary>
+			<p>In your WordPress database, encrypted with AES-256-GCM. The settings screen never shows them again.</p></details>
+	</div>
+
+	<h2 id="developers">For developers</h2>
+	<p>Loom keeps its settings in the <code>cmo_settings</code> option and its per-file records in post meta (<code>_cmo_offload</code>, <code>_cmo_file</code>, <code>_cmo_health</code>, <code>_cmo_pending</code>).</p>
+	<h3 id="encryption-key">Your own encryption key</h3>
+	<p>Define a long random string in <code>wp-config.php</code> to use your own encryption key instead of the WordPress salts. Set it before saving credentials. Changing it later makes saved secrets unreadable, so re-enter them afterwards.</p>
+	<pre><code>define( 'CMO_ENCRYPTION_KEY', 'replace-with-at-least-32-random-characters' );</code></pre>
+	<h3 id="filters">Filters</h3>
+	<div class="table-wrap">
+	<table>
+		<thead><tr><th scope="col">Filter</th><th scope="col">Purpose</th></tr></thead>
+		<tbody>
+			<tr><td><code>cmo_verify_uploads</code></td><td>Return false to skip the HTTPS check (local copies are then never deleted)</td></tr>
+			<tr><td><code>cmo_pre_verify_url</code></td><td>Replace the URL check</td></tr>
+			<tr><td><code>cmo_delete_local_copy</code></td><td>Veto deleting local copies for an attachment</td></tr>
+			<tr><td><code>cmo_content_filters</code></td><td>Content filters whose upload URLs are rewritten (default: <code>the_content</code>, <code>the_excerpt</code>, <code>widget_text_content</code>, <code>widget_block_content</code>)</td></tr>
+			<tr><td><code>cmo_s3_cache_control</code></td><td>Cache-Control header for S3 objects (default one year)</td></tr>
+			<tr><td><code>cmo_s3_multipart_threshold</code></td><td>File size above which S3 uploads use multipart (default 32 MB)</td></tr>
+			<tr><td><code>cmo_onedrive_public_url</code></td><td>Public URL format for OneDrive files</td></tr>
+			<tr><td><code>cmo_batch_size</code>, <code>cmo_scheduled_batch_size</code></td><td>Files per Health &amp; Repair request and per hourly run (default 5)</td></tr>
+			<tr><td><code>cmo_backup_part_size</code></td><td>Maximum size of each backup zip part in bytes (default 500 MB)</td></tr>
+			<tr><td><code>cmo_integrity_remote_url</code></td><td>Address of the checksum list used by the GitHub comparison</td></tr>
+			<tr><td><code>cmo_reject_unsafe_urls</code></td><td>Return false to allow a private-network S3-compatible server</td></tr>
+		</tbody>
+	</table>
+	</div>
+
+	<section class="next" id="help" aria-labelledby="help-title">
+		<h2 id="help-title">Get help</h2>
+		<p>Email <a href="mailto:loomcloud.media@jeemplugins.com">loomcloud.media@jeemplugins.com</a> for support, or contact the author at <a href="mailto:jassim.mohammad@jeemplugins.com">jassim.mohammad@jeemplugins.com</a>. We read every message.</p>
+		<p>The latest version is always on the <a href="https://github.com/jeemplugins/Cloud-Media-offlload/releases/latest">releases page</a> and the <a href="https://jeemplugins.com/cloud-media-offload">plugin page</a>.</p>
+		<div class="cta-row">
+			<a class="btn btn-primary" href="https://github.com/jeemplugins/Cloud-Media-offlload/releases/latest">Download Loom Cloud Media Offload</a>
+		</div>
+	</section>
+
+	<p class="to-top"><a href="#content">Back to top</a></p>
+	</article>
+</div>
+</main>
+
+<footer class="site">
+	<div class="bar">
+		<span>© 2026 jeemplugins.com. Loom Cloud Media Offload is a trademark of jeemplugins.com.</span>
+		<a href="https://jeemplugins.com/cloud-media-offload">Plugin page</a>
+	</div>
+</footer>
+
+<!--
+IMAGE NOTES (add when available; give each image width/height attributes, alt text and loading="lazy" except the hero):
+1. Hero / og:image (1200x630): the Loom Cloud settings screen with provider cards, one marked "Active", and the HTTPS-only badge.
+   Alt: "Loom Cloud Media Offload settings in WordPress showing Amazon S3 connected and active".
+2. Connect section: the Amazon S3 tab filled in, with the Test Connection success message.
+   Alt: "Amazon S3 settings with a successful Test Connection result".
+3. Repair section: the Health & Repair tab showing the four counters and the activity log.
+   Alt: "Health and Repair screen with media counts and the activity log".
+4. Backup section: the Download a backup panel with the three options and a "Download part 1 of 2" button.
+   Alt: "Download a backup panel with media library, active theme and plugin settings options".
+-->
+</body>
+</html>
