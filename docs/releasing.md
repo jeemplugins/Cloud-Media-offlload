@@ -77,7 +77,7 @@ Don't commit the `dist/` folder or the zip. They're ignored by git on purpose.
    SHA-256 of the zip: <paste the fingerprint here>
    ```
 
-5. **Attach binaries:** drag in **both** files from `dist/`: the zip and `checksums.json`.
+5. **Attach binaries:** drag in **both** files from `dist/`: the zip and `checksums.json`. Before you click Publish, check the names shown under the upload box. They must be exactly `checksums.json` and `loom-cloud-media-offload-1.4.0.zip`, with nothing added (see "File names are wrong" below).
 6. Leave **Set as a pre-release** unticked, keep **Set as the latest release** ticked, and click **Publish release**.
 
 ## Step 6: Confirm it worked
@@ -92,6 +92,11 @@ Don't commit the `dist/` folder or the zip. They're ignored by git on purpose.
 
 ## Fixing mistakes
 
+- **File names are wrong, and the checksums.json link says "Not Found":** GitHub keeps the exact name of the file you upload, and the plugin only looks for `checksums.json`. Two common causes:
+  - **`checksums_1.json`**: your browser saved a second download as `checksums (1).json` because an older copy was already in your Downloads folder. Delete the old copies, rename the files and upload them again.
+  - **`checksums.json.json`**: your computer hides file extensions, so typing `.json` added it a second time. Turn extensions on (Windows File Explorer: **View → Show → File name extensions**; Mac Finder: **Settings → Advanced → Show all filename extensions**), rename the files and upload them again.
+
+  To replace them: edit the release, delete the wrongly named files, drag in the correctly named ones, wait for the uploads to finish and click **Update release**. Then repeat Step 6.
 - **Forgot a file, or attached the wrong one:** edit the release, remove the wrong file and upload the right one. Both files must come from the same build.
 - **Found a bug right after publishing:** don't replace the zip under the same version number. Sites that already updated wouldn't get the fix, and their file checks would fail. Release a new version (for example 1.4.1) instead.
 - **Tagged the wrong code:** delete the release and its tag on GitHub, then repeat Step 5.
