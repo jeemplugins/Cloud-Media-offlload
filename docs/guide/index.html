@@ -8,7 +8,8 @@
 <link rel="canonical" href="https://jeemplugins.com/cloud-media-offload/guide/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="author" content="jeemplugins.com">
-<meta name="theme-color" content="#2271b1">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
 
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="jeemplugins.com">
@@ -103,25 +104,7 @@
 	--code-bg: #f0f0f1;
 	--radius: 8px;
 	--measure: 72ch;
-}
-@media (prefers-color-scheme: dark) {
-	:root:not([data-theme="light"]) {
-		--bg: #16181b;
-		--surface: #1f2226;
-		--surface-2: #1a2633;
-		--text: #e8eaed;
-		--muted: #a7aaad;
-		--border: #3c434a;
-		--accent: #72aee6;
-		--accent-text: #9ec2e6;
-		--warn-bg: #2b2611;
-		--warn-border: #b38600;
-		--code-bg: #2a2e33;
-	}
-}
-:root[data-theme="dark"] {
-	--bg: #16181b; --surface: #1f2226; --surface-2: #1a2633; --text: #e8eaed; --muted: #a7aaad;
-	--border: #3c434a; --accent: #72aee6; --accent-text: #9ec2e6; --warn-bg: #2b2611; --warn-border: #b38600; --code-bg: #2a2e33;
+	color-scheme: light;
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
@@ -145,7 +128,7 @@ header.site { border-bottom: 1px solid var(--border); }
 .bar nav { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .bar nav a { font-size: 15px; padding: 6px 0; }
 
-.hero { background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.hero { background: var(--bg); border-bottom: 1px solid var(--border); }
 .hero-inner { max-width: 1200px; margin: 0 auto; padding: 40px 16px 36px; }
 .crumbs { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
 .crumbs ol { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -156,8 +139,6 @@ h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.15; margin: 0 0 14px; let
 .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
 .btn { display: inline-block; padding: 11px 18px; border-radius: 6px; font-weight: 600; text-decoration: none; border: 1px solid var(--accent); }
 .btn-primary { background: var(--accent); color: #fff; }
-:root[data-theme="dark"] .btn-primary { color: #0b1a29; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn-primary { color: #0b1a29; } }
 .btn-secondary { color: var(--accent-text); background: transparent; }
 
 .layout { max-width: 1200px; margin: 0 auto; padding: 32px 16px 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; }
