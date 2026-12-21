@@ -38,6 +38,8 @@ Before a release, run [Plugin Check](https://github.com/WordPress/plugin-check) 
 wp plugin check loom-cloud-media-offload --include-low-severity-errors
 ```
 
+Install it from `dist/loom-cloud-media-offload-<version>.zip`, never from GitHub's **Code → Download ZIP**. That download unpacks to a `Cloud-Media-offlload-main` folder and still holds `tests/`, `tools/`, `.github/` and the dotfiles, so Plugin Check reports hundreds of false errors: a `TextDomainMismatch` on every translated string (the folder name is not the `loom-cloud-media-offload` text domain), plus file, escaping and offloading errors from the test and build scripts, which never ship.
+
 It must report no errors. The two S3 host strings carry a documented `phpcs:ignore` for the Offloading sniff: they are the storage API the site owner configures (declared under "External services" in readme.txt), not plugin assets.
 
 ## License
