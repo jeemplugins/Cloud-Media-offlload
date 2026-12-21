@@ -18,6 +18,7 @@ class CMO_Test_Fake_Cloud {
 	public $block_all_public = false;
 	public $fail_uploads     = false;
 	public $html_preview     = false;
+	public $wrong_public_body = false;
 	/** @var array[] Every request seen: [method, url]. */
 	public $log = array();
 	private $multipart = array();
@@ -219,6 +220,13 @@ class CMO_Test_Fake_Cloud {
 			return $this->response( 404, 'Not found', array(), $args );
 		}
 		$type = 'dropbox' === $store ? wp_check_filetype( $key )['type'] : $object[1];
-		return $this->response( 206, substr( $object[0], 0, 1024 ), array( 'content-type' => $type ), $args );
+		$body = $object[0];
+		if ( $this->wrong_public_body ) {
+			$body = '' === $body ? 'x' : substr( $body, 0, -1 ) . ( 'x' === substr( $body, -1 ) ? 'y' : 'x' );
+		}
+		if ( null !== $this->header( $args, 'Range' ) ) {
+			return $this->response( 206, substr( $body, 0, 1024 ), array( 'content-type' => $type ), $args );
+		}
+		return $this->response( 200, $body, array( 'content-type' => $type ), $args );
 	}
 }

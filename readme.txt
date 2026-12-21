@@ -4,7 +4,7 @@ Tags: offload media, amazon s3, cloud storage, cloudflare r2, google drive
 Requires at least: 5.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,7 +23,7 @@ Before your site uses a cloud copy, Loom loads it from its public HTTPS link, ex
 
 = Four rules that keep your pages working =
 
-1. **Checked before it is used.** Every uploaded file is loaded from its public link over HTTPS before your site switches to it.
+1. **Checked before it is used.** Every uploaded file is downloaded from its public HTTPS link and compared to the local file before your site switches to it. Verification needs temporary disk space and additional bandwidth.
 2. **A safety net stays in place.** If you choose to delete local copies, Loom deletes a file only after every size of it has passed the check.
 3. **Problems fix themselves.** Every hour Loom checks a few files. If a link stops working, visitors get the copy on your server while Loom re-shares the link, uploads the file again, or copies it back.
 4. **Moves are reversible until they succeed.** Switching provider copies, checks, switches and only then deletes the old copy. If the new links fail, nothing changes.
@@ -150,6 +150,10 @@ In your WordPress database, encrypted with AES-256-GCM. To use your own encrypti
 
 == Changelog ==
 
+= 1.4.1 =
+* Fix: compare the complete public file with the local copy before deleting local or previous-provider files.
+* Fix: report files that could not be added to a backup, and clean up stalled or failed backups.
+
 = 1.4.0 =
 * Licence: split licence. PHP code stays GPL v2 or later; CSS, JavaScript, images, documentation and the plugin's name and brand are now proprietary (all rights reserved). Reselling or redistributing the plugin needs written permission. See LICENSE.
 * New: SECURITY.md explains how to report a vulnerability and how the plugin protects your site.
@@ -190,6 +194,9 @@ In your WordPress database, encrypted with AES-256-GCM. To use your own encrypti
 * First release: Amazon S3 (and S3-compatible), Google Drive, Dropbox and OneDrive.
 
 == Upgrade Notice ==
+
+= 1.4.1 =
+Improves cloud-file verification and backup reliability.
 
 = 1.4.0 =
 Adds "Download a backup" for media, the active theme and plugin settings.

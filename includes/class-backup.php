@@ -27,6 +27,10 @@ final class CMO_Backup {
 
 	public static function register() {
 		add_action( self::CLEANUP_HOOK, array( __CLASS__, 'cleanup' ) );
+		$job = self::get_job();
+		if ( $job && ! wp_next_scheduled( self::CLEANUP_HOOK ) ) {
+			self::schedule_cleanup( self::last_activity( $job ) );
+		}
 	}
 
 	/** @return string Backup folder, created and protected on first use. */
@@ -117,10 +121,12 @@ final class CMO_Backup {
 			'missing_n' => 0,
 			'low_space' => false !== $free && $free < self::LOW_SPACE,
 			'started'   => time(),
+			'updated'   => time(),
 			'finished'  => 0,
 			'error'     => '',
 		);
 		update_option( self::OPTION, $job, false );
+		self::schedule_cleanup();
 		CMO_Logger::log( 'info', __( 'Backup started.', 'loom-cloud-media-offload' ) );
 		return $job;
 	}
@@ -152,24 +158,36 @@ final class CMO_Backup {
 
 		$temps = array();
 		$start = microtime( true );
+		$error = '';
 
 		if ( 'extras' === $job['phase'] ) {
 			if ( $job['parts']['settings'] ) {
-				$zip->addFromString( 'settings/settings.json', (string) wp_json_encode( self::settings_export(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
-				$job['files']++;
+				if ( $zip->addFromString( 'settings/settings.json', (string) wp_json_encode( self::settings_export(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) ) ) {
+					$job['files']++;
+				} else {
+					$error = __( 'Could not add settings to the backup archive.', 'loom-cloud-media-offload' );
+				}
 			}
-			if ( $job['parts']['theme'] ) {
-				$job['files'] += self::add_themes( $zip );
+			if ( ! $error && $job['parts']['theme'] ) {
+				$themes = self::add_themes( $zip );
+				if ( is_wp_error( $themes ) ) {
+					$error = $themes->get_error_message();
+				} else {
+					$job['files'] += $themes;
+				}
 			}
 			$job['phase'] = $job['parts']['media'] ? 'media' : 'finish';
 		} elseif ( 'media' === $job['phase'] ) {
 			$job = self::add_media_batch( $zip, $job, $temps, $start );
 		}
 
-		if ( 'finish' === $job['phase'] ) {
-			$zip->addFromString( 'backup-info.json', (string) wp_json_encode( self::info( $job ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
-			$job['status']   = 'done';
-			$job['finished'] = time();
+		if ( ! $error && 'finish' === $job['phase'] ) {
+			if ( $zip->addFromString( 'backup-info.json', (string) wp_json_encode( self::info( $job ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) ) ) {
+				$job['status']   = 'done';
+				$job['finished'] = time();
+			} else {
+				$error = __( 'Could not add backup information to the archive.', 'loom-cloud-media-offload' );
+			}
 		}
 
 		$closed = $zip->close();
@@ -179,6 +197,9 @@ final class CMO_Backup {
 		if ( ! $closed ) {
 			return self::fail( $job, __( 'Writing the backup file failed. The server may be out of disk space.', 'loom-cloud-media-offload' ) );
 		}
+		if ( $error ) {
+			return self::fail( $job, $error );
+		}
 
 		if ( 'done' === $job['status'] ) {
 			$job['size'] = 0;
@@ -186,8 +207,6 @@ final class CMO_Backup {
 				clearstatcache( true, self::file_path( $job, $i ) );
 				$job['size'] += (int) filesize( self::file_path( $job, $i ) );
 			}
-			wp_clear_scheduled_hook( self::CLEANUP_HOOK );
-			wp_schedule_single_event( time() + DAY_IN_SECONDS + MINUTE_IN_SECONDS, self::CLEANUP_HOOK );
 			CMO_Logger::log(
 				$job['missing_n'] ? 'warning' : 'info',
 				sprintf(
@@ -198,7 +217,9 @@ final class CMO_Backup {
 				)
 			);
 		}
+		$job['updated'] = time();
 		update_option( self::OPTION, $job, false );
+		self::schedule_cleanup();
 		return $job;
 	}
 
@@ -225,12 +246,15 @@ final class CMO_Backup {
 			foreach ( $rels as $rel ) {
 				$local = $media->local_path( $rel );
 				if ( is_file( $local ) ) {
-					$zip->addFile( $local, 'media/' . $rel );
-					$job['files']++;
-					continue;
+					if ( $zip->addFile( $local, 'media/' . $rel ) ) {
+						$job['files']++;
+						continue;
+					}
+					$reason = __( 'Could not add the file to the backup archive.', 'loom-cloud-media-offload' );
+				} else {
+					$reason = __( 'Not on this server and not stored in the cloud.', 'loom-cloud-media-offload' );
 				}
-				$reason = __( 'Not on this server and not stored in the cloud.', 'loom-cloud-media-offload' );
-				if ( $record && ! empty( $record['files'][ $rel ]['id'] ) ) {
+				if ( ! is_file( $local ) && $record && ! empty( $record['files'][ $rel ]['id'] ) ) {
 					$key = $record['provider'];
 					if ( ! isset( $providers[ $key ] ) ) {
 						$provider          = CMO_Settings::is_connected( $key ) ? CMO_Settings::get_provider( $key ) : null;
@@ -240,13 +264,16 @@ final class CMO_Backup {
 						$temp       = $dir . '/tmp-' . wp_generate_password( 16, false );
 						$downloaded = $providers[ $key ]->download( $record['files'][ $rel ]['id'], $temp );
 						if ( true === $downloaded ) {
-							$zip->addFile( $temp, 'media/' . $rel );
 							$temps[] = $temp;
-							$job['files']++;
-							continue;
+							if ( $zip->addFile( $temp, 'media/' . $rel ) ) {
+								$job['files']++;
+								continue;
+							}
+							$reason = __( 'Could not add the downloaded file to the backup archive.', 'loom-cloud-media-offload' );
+						} else {
+							/* translators: 1: provider name, 2: error message */
+							$reason = sprintf( __( 'Stored in %1$s, but the download failed: %2$s', 'loom-cloud-media-offload' ), CMO_Settings::label( $key ), is_wp_error( $downloaded ) ? $downloaded->get_error_message() : '' );
 						}
-						/* translators: 1: provider name, 2: error message */
-						$reason = sprintf( __( 'Stored in %1$s, but the download failed: %2$s', 'loom-cloud-media-offload' ), CMO_Settings::label( $key ), is_wp_error( $downloaded ) ? $downloaded->get_error_message() : '' );
 					} else {
 						/* translators: %s: provider name */
 						$reason = sprintf( __( 'Stored in %s, which is not connected.', 'loom-cloud-media-offload' ), CMO_Settings::label( $key ) );
@@ -278,7 +305,7 @@ final class CMO_Backup {
 	 * Active theme, plus the parent theme when a child theme is active.
 	 *
 	 * @param ZipArchive $zip
-	 * @return int Files added.
+	 * @return int|WP_Error Files added or an archive error.
 	 */
 	private static function add_themes( ZipArchive $zip ) {
 		$theme = wp_get_theme();
@@ -298,7 +325,9 @@ final class CMO_Backup {
 					continue;
 				}
 				$rel = ltrim( substr( str_replace( '\\', '/', $file->getPathname() ), strlen( $root ) ), '/' );
-				$zip->addFile( $file->getPathname(), 'themes/' . sanitize_file_name( $slug ) . '/' . $rel );
+				if ( ! $zip->addFile( $file->getPathname(), 'themes/' . sanitize_file_name( $slug ) . '/' . $rel ) ) {
+					return new WP_Error( 'cmo_backup_theme', __( 'Could not add a theme file to the backup archive.', 'loom-cloud-media-offload' ) );
+				}
 				$count++;
 			}
 		}
@@ -413,13 +442,26 @@ final class CMO_Backup {
 		}
 	}
 
+	private static function schedule_cleanup( $last_activity = null ) {
+		wp_clear_scheduled_hook( self::CLEANUP_HOOK );
+		$last_activity = null === $last_activity ? time() : (int) $last_activity;
+		$when          = max( time() + MINUTE_IN_SECONDS, $last_activity + DAY_IN_SECONDS + MINUTE_IN_SECONDS );
+		if ( ! wp_schedule_single_event( $when, self::CLEANUP_HOOK ) ) {
+			CMO_Logger::log( 'warning', __( 'Could not schedule automatic backup cleanup. Delete the backup manually when it is no longer needed.', 'loom-cloud-media-offload' ) );
+		}
+	}
+
+	private static function last_activity( array $job ) {
+		return $job['finished'] ? (int) $job['finished'] : ( isset( $job['updated'] ) ? (int) $job['updated'] : (int) $job['started'] );
+	}
+
 	/** Deletes a backup that finished (or stalled) more than 24 hours ago. */
 	public static function cleanup() {
 		$job = self::get_job();
 		if ( ! $job ) {
 			return;
 		}
-		$last = $job['finished'] ? (int) $job['finished'] : (int) $job['started'];
+		$last = self::last_activity( $job );
 		if ( $last < time() - DAY_IN_SECONDS ) {
 			self::delete();
 			CMO_Logger::log( 'info', __( 'An old backup was deleted automatically after 24 hours.', 'loom-cloud-media-offload' ) );

@@ -3,7 +3,7 @@
 A WordPress plugin that moves your Media Library to Amazon S3 (and S3-compatible storage such as Cloudflare R2, DigitalOcean Spaces, Backblaze B2 and MinIO), Google Drive, Dropbox or OneDrive, without ever showing a broken image.
 
 - **HTTPS only.** Every connection, redirect and file address.
-- **Checked before it is used.** Each file is loaded from its public link before the site switches to it.
+- **Checked before it is used.** Each file is downloaded from its public link and compared to the local copy before the site switches to it.
 - **Self-repairing.** Broken links fall back to the local copy and are fixed by an hourly check.
 - **Safe moves.** Switching provider copies, checks, switches, then deletes the old copy.
 

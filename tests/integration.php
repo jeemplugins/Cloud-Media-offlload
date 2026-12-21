@@ -330,6 +330,16 @@ $check               = CMO_Verifier::check( 'https://media-bucket.s3.us-east-1.a
 check( is_wp_error( $check ) && 'cmo_html_instead_of_file' === $check->get_error_code(), 'a link that returns a preview/sign-in page is detected' );
 $cloud->html_preview = false;
 
+$cloud->wrong_public_body = true;
+$wrong_id                 = make_image( 'wrong-public-copy.jpg', 300, 200 );
+$wrong_record             = $media->get_record( $wrong_id );
+check( $wrong_record && ! array_filter( $wrong_record['files'], function ( $f ) { return 'broken' !== $f['status']; } ), 'incorrect public file contents fail verification' );
+check( is_file( get_attached_file( $wrong_id ) ), 'incorrect public file contents never cause the local copy to be deleted' );
+$cloud->wrong_public_body = false;
+CMO_Repair::instance()->repair_attachment( $wrong_id );
+check( ! is_file( get_attached_file( $wrong_id ) ), 'matching public contents allow the repaired local copy to be removed' );
+wp_delete_attachment( $wrong_id, true );
+
 /* ------------------------------------------------------------------------ */
 section( 'Failed uploads keep the file local and are retried automatically' );
 
@@ -410,6 +420,11 @@ CMO_Settings::update_settings(
 	)
 );
 $s3_before = count( $cloud->list_keys( 's3' ) );
+$cloud->wrong_public_body = true;
+$before                   = $media->get_record( $id );
+$result                   = CMO_Repair::instance()->run_task( 'offload', $id );
+$cloud->wrong_public_body = false;
+check( 'failed' === $result['outcome'] && $before === $media->get_record( $id ) && count( $cloud->list_keys( 's3' ) ) === $s3_before, 'a move with incorrect public content keeps the old cloud copies' );
 $result    = CMO_Repair::instance()->run_task( 'offload', $id );
 $record    = $media->get_record( $id );
 check( 'repaired' === $result['outcome'] && 'dropbox' === $record['provider'], 'attachment moved to Dropbox (local copies were downloaded from S3 first)' );
@@ -646,6 +661,21 @@ CMO_Settings::update_settings(
 $on_server = make_image( 'backup-local.jpg', 300, 200 );
 $gone      = make_image( 'backup-gone.jpg', 300, 200 );
 wp_delete_file( get_attached_file( $gone ) );
+
+class CMO_Test_Rejecting_Zip extends ZipArchive {
+	public function addFile( ...$args ): bool {
+		return false;
+	}
+}
+$batch_method = new ReflectionMethod( 'CMO_Backup', 'add_media_batch' );
+$batch_method->setAccessible( true );
+$batch_job = array( 'cursor' => $on_server - 1, 'examined' => 0, 'files' => 0, 'missing' => array(), 'missing_n' => 0, 'phase' => 'media' );
+$batch_temps = array();
+$batch_job = $batch_method->invokeArgs( null, array( new CMO_Test_Rejecting_Zip(), $batch_job, &$batch_temps, microtime( true ) ) );
+check( 0 === $batch_job['files'] && in_array( $media->main_rel( $on_server ), array_column( $batch_job['missing'], 'file' ), true ), 'a rejected ZIP addition is reported as missing, not counted as backed up' );
+foreach ( $batch_temps as $batch_temp ) {
+	wp_delete_file( $batch_temp );
+}
 CMO_Settings::update_settings(
 	array(
 		'general_form'    => '1',
@@ -663,6 +693,7 @@ $job = CMO_Backup::start(
 	)
 );
 check( ! is_wp_error( $job ) && 'running' === $job['status'], 'a backup job starts' );
+check( (bool) wp_next_scheduled( CMO_Backup::CLEANUP_HOOK ), 'cleanup is scheduled before a backup finishes' );
 $guard = 0;
 do {
 	$job = CMO_Backup::step();
@@ -721,6 +752,16 @@ $zip->close();
 update_option( CMO_Backup::OPTION, array_merge( CMO_Backup::get_job(), array( 'finished' => time() - 2 * DAY_IN_SECONDS ) ), false );
 CMO_Backup::cleanup();
 check( ! CMO_Backup::get_job(), 'backups older than 24 hours are deleted automatically' );
+
+$stalled = CMO_Backup::start( array( 'media' => true ) );
+$stalled['started'] = time() - 3 * DAY_IN_SECONDS;
+unset( $stalled['updated'] );
+update_option( CMO_Backup::OPTION, $stalled, false );
+wp_clear_scheduled_hook( CMO_Backup::CLEANUP_HOOK );
+CMO_Backup::register();
+check( (bool) wp_next_scheduled( CMO_Backup::CLEANUP_HOOK ), 'an older unfinished backup with no cleanup event is rescheduled' );
+CMO_Backup::cleanup();
+check( ! CMO_Backup::get_job(), 'a stalled unfinished backup is cleaned up' );
 
 // Large libraries are split into parts so no single zip is rewritten for minutes.
 add_filter( 'cmo_backup_part_size', $tiny_parts = function () { return 1; } );

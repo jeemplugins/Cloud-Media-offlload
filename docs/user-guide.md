@@ -15,12 +15,14 @@ Loom stores your images, videos, PDFs and other uploads in cloud storage and ser
 
 Four rules keep your pages working:
 
-1. **Checked before it is used.** After each upload, Loom opens the file from its public link over HTTPS. The site switches to the cloud copy only when that check passes.
+1. **Checked before it is used.** After each upload, Loom downloads the public HTTPS response and compares it with the local file. The site switches to the cloud copy only when that check passes.
 2. **A safety net stays in place.** If you ask Loom to delete local copies, it deletes them only after every size of the image has passed the check.
 3. **Problems fix themselves where possible.** Every hour, Loom checks a few files. If a link has stopped working, visitors get the copy on your server while Loom repairs the link.
 4. **Moves are reversible until they succeed.** When you switch storage, Loom copies and checks each file before it deletes the old copy. If the new links do not work, nothing changes.
 
 Loom works with every image size WordPress creates, with the large original WordPress keeps for big photos, and with PDF previews. Links to your media that are already saved inside old posts keep working too, because Loom updates them as the page is shown.
+
+Verification downloads a temporary copy of each file, so large uploads require additional bandwidth, time and temporary disk space. If the comparison cannot be completed, the local copy is kept.
 
 Before you connect any storage, make sure your site meets three simple requirements.
 
@@ -285,7 +287,7 @@ You can save a copy of your media library, and optionally your active theme and 
 3. Click **Create backup** and keep the page open. A progress bar shows how far it has got. If you close the page, click **Continue backup** later.
 4. When it is ready, click **Download backup**. A large library is split into parts of up to 500 MB, each with its own download button.
 
-Only administrators can download a backup. The zip is kept in a protected folder under a random name, and it is deleted automatically after 24 hours. You can also click **Delete backup** once you have saved it.
+Only administrators can download a backup. The zip is kept in a protected folder under a random name, and it is deleted automatically after 24 hours. A stalled or failed backup is also cleaned up after 24 hours of inactivity. You can also click **Delete backup** once you have saved it.
 
 Inside the zip, `backup-info.json` lists anything that could not be added and why, for example a file that is not on your server and not in the cloud, or a cloud download that failed.
 

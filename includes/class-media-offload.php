@@ -587,7 +587,7 @@ final class CMO_Media_Offload {
 			if ( ! $verify ) {
 				continue;
 			}
-			$check                       = CMO_Verifier::check( $file['url'], $mimes[ $rel ] );
+			$check                       = CMO_Verifier::check( $file['url'], $mimes[ $rel ], $this->local_path( $rel ) );
 			$uploaded[ $rel ]['status']  = is_wp_error( $check ) ? 'broken' : 'ok';
 			$uploaded[ $rel ]['checked'] = time();
 			$uploaded[ $rel ]['error']   = is_wp_error( $check ) ? $check->get_error_message() : '';

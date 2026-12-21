@@ -109,14 +109,14 @@ final class CMO_Repair {
 				$fixed++;
 			}
 
-			$check = CMO_Verifier::check( $file['url'], $mime );
+			$check = CMO_Verifier::check( $file['url'], $mime, is_file( $local ) ? $local : '' );
 
 			if ( is_wp_error( $check ) && $provider ) {
 				// Re-share: recreate the public link/permission.
 				$url = $provider->get_public_url( $file['id'], $rel );
 				if ( is_string( $url ) && CMO_Http::is_https( CMO_Http::force_https( $url ) ) ) {
 					$url   = CMO_Http::force_https( $url );
-					$retry = CMO_Verifier::check( $url, $mime );
+					$retry = CMO_Verifier::check( $url, $mime, is_file( $local ) ? $local : '' );
 					if ( true === $retry ) {
 						$file['url'] = $url;
 						$check       = true;
@@ -128,7 +128,7 @@ final class CMO_Repair {
 					$uploaded = $provider->upload( $local, $rel, $mime );
 					if ( ! is_wp_error( $uploaded ) ) {
 						$url   = CMO_Http::force_https( $uploaded['url'] );
-						$retry = CMO_Verifier::check( $url, $mime );
+						$retry = CMO_Verifier::check( $url, $mime, $local );
 						if ( true === $retry ) {
 							if ( $file['id'] && (string) $uploaded['id'] !== (string) $file['id'] ) {
 								$provider->delete( $file['id'] );
