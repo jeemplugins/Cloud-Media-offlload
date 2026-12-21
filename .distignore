@@ -6,6 +6,7 @@ README.md
 .gitignore
 .distignore
 .github
+.devcontainer
 *.zip
 .10x
 tools
